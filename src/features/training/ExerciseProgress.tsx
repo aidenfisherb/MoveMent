@@ -4,7 +4,7 @@ import { db, type Exercise, type WorkoutSet } from "../../data/db";
 import { addDays, dayKey, parseDay } from "../../lib/dates";
 import { fmt } from "../../lib/format";
 import { mostReps, rangeBest, REP_RANGES, type RepRangeId, type Session } from "../../lib/progress";
-import { Icon, MultiLineChart, type Series } from "../../ui";
+import { MultiLineChart, type Series } from "../../ui";
 
 const RANGES = { "3M": 91, "1Y": 365, All: 100000 } as const;
 type Span = keyof typeof RANGES;
@@ -71,45 +71,48 @@ export function ExerciseProgress({ exercise, workoutId, todaySets, unit }: { exe
 
   return (
     <div className="ex-progress">
-      <Header span={span} setSpan={setSpan} title="Best weight by reps" />
       {active.length ? (
         <>
-          <div className="range-chips" role="group" aria-label="Rep ranges to show">
-            {active.map((r) => {
-              const on = !hidden.includes(r.id);
-              const newBest = r.today != null && (r.best == null || r.today > r.best);
-              return (
-                <label key={r.id} className={`range-chip${on ? " on" : ""}`} style={{ "--c": COLORS[r.id] } as CSSProperties}>
-                  <input type="checkbox" checked={on} onChange={() => toggle(r.id)} />
-                  <span className="box" aria-hidden="true"><Icon name="check" /></span>
-                  <span className="rc-name">{r.label}</span>
-                  <span className="rc-val">
-                    <b className="num">{newBest ? <span className="up">{fmt(r.today!, 1)}</span> : r.best != null ? fmt(r.best, 1) : "—"}</b>
-                    <span className="rc-reps">{r.reps} reps</span>
-                  </span>
-                </label>
-              );
-            })}
+          {/* One control row: rep-range switches on the left, time span on the right. */}
+          <div className="chart-controls">
+            <div className="range-switches" role="group" aria-label="Rep ranges to show (best weight in each)">
+              {active.map((r) => {
+                const on = !hidden.includes(r.id);
+                return (
+                  <button key={r.id} type="button" role="switch" aria-checked={on} aria-label={`${r.label}, ${r.reps} reps`} className="mini-switch" onClick={() => toggle(r.id)} style={{ "--c": COLORS[r.id] } as CSSProperties}>
+                    <span className="tg" aria-hidden="true" />{r.label}
+                  </button>
+                );
+              })}
+            </div>
+            <SpanPicker span={span} setSpan={setSpan} />
           </div>
           {series.length ? (
             <MultiLineChart xLabels={xLabels} series={series} unit={` ${unit}`} height={140} label={`${exercise.name}: best weight per session in each rep range${hasToday ? ", with today's sets so far" : ""}`} />
           ) : (
-            <span className="small muted">Tick a rep range to show its line.</span>
+            <span className="small muted">Turn on a rep range to show its line.</span>
           )}
           <TodayNote rows={rows} unit={unit} />
         </>
       ) : (
-        <Empty name={exercise.name} />
+        <>
+          <Header span={span} setSpan={setSpan} title="Best weight by reps" />
+          <Empty name={exercise.name} />
+        </>
       )}
     </div>
   );
+}
+
+function SpanPicker({ span, setSpan }: { span: Span; setSpan: (s: Span) => void }) {
+  return <div className="seg">{(Object.keys(RANGES) as Span[]).map((r) => <button key={r} type="button" aria-pressed={span === r} onClick={() => setSpan(r)}>{r}</button>)}</div>;
 }
 
 function Header({ span, setSpan, title }: { span: Span; setSpan: (s: Span) => void; title: string }) {
   return (
     <div className="spread">
       <span className="label">{title}</span>
-      <div className="seg">{(Object.keys(RANGES) as Span[]).map((r) => <button key={r} type="button" aria-pressed={span === r} onClick={() => setSpan(r)}>{r}</button>)}</div>
+      <SpanPicker span={span} setSpan={setSpan} />
     </div>
   );
 }
@@ -121,7 +124,7 @@ function Empty({ name }: { name: string }) {
 /** One line on how today's sets compare: a new best in a range, or how far off it is. */
 function TodayNote({ rows, unit }: { rows: { id: RepRangeId; label: string; reps: string; best: number | null; today: number | null }[]; unit: string }) {
   const done = rows.filter((r) => r.today != null);
-  if (!done.length) return <span className="small muted">Today: no sets finished yet. Numbers on the chips are your best ever in each range.</span>;
+  if (!done.length) return <span className="small muted">Today: no sets finished yet. Numbers at the end of each line are your latest best in that range.</span>;
   return (
     <span className="small muted">
       Today:{" "}
