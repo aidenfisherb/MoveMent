@@ -1,0 +1,176 @@
+<title>Rep Range Toggles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one card per option, each a working copy of the exercise chart with a different way to pick rep ranges. Single dark look from the personal UI style. */
+:root {
+  --bg:#000; --surface:#0E0F11; --surface-2:#17181B; --line:#2A2C31; --line-strong:#3A3D44;
+  --fg:#F2F2F2; --muted:#8B8E96; --faint:#5A5D64; --accent:#FF5A1F; --success:#3DDC84; --grid:#1A1B1E;
+  --heavy:#FF5A1F; --medium:#F2F2F2; --light:#6C7080;
+  --font-text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font-text); -webkit-font-smoothing:antialiased; margin:0; }
+.page { max-width:1240px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:24px; }
+h1 { margin:0; font-weight:800; font-size:26px; letter-spacing:-.01em; text-wrap:balance; }
+.lead { margin:0; color:var(--muted); max-width:72ch; }
+.label { font:600 10.5px/1.2 var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap:20px; align-items:start; }
+.opt { display:grid; gap:10px; min-width:0; }
+.opt header b { font-weight:800; font-size:16px; }
+.opt header b span { color:var(--accent); font-family:var(--font-num); font-size:13px; margin-right:6px; }
+.opt header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+.tradeoff { font-size:12.5px; color:var(--muted); margin:0; }
+.tradeoff b { color:var(--fg); font-weight:600; }
+.rec { color:var(--accent); font:600 10.5px var(--font-text); border:1px solid rgba(255,90,31,.5); border-radius:6px; padding:1px 7px; margin-left:6px; vertical-align:2px; }
+.mock { border:1px solid var(--accent); border-radius:10px; padding:12px; display:grid; gap:10px; max-width:380px; }
+.mockhead { display:flex; justify-content:space-between; align-items:center; }
+.mockhead b { font-size:15px; font-weight:800; }
+.chart svg { width:100%; height:auto; display:block; }
+.chart text { font:10px var(--font-num); fill:var(--muted); }
+button { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+/* A: inline legend text */
+.legend { display:flex; gap:16px; flex-wrap:wrap; }
+.legend button { background:none; border:0; padding:4px 0; display:inline-flex; align-items:center; gap:7px; font:600 12px var(--font-text); cursor:pointer; color:var(--fg); }
+.legend i { width:14px; height:3px; border-radius:2px; background:var(--c); }
+.legend .v { font:600 12px var(--font-num); color:var(--muted); }
+.legend button[aria-pressed="false"] { color:var(--faint); }
+.legend button[aria-pressed="false"] i { background:transparent; border:1px dashed var(--faint); height:0; }
+
+/* B: tinted pills */
+.pills { display:flex; gap:6px; flex-wrap:wrap; }
+.pills button { height:30px; padding:0 12px 0 10px; border-radius:999px; border:1px solid var(--line); background:transparent; display:inline-flex; align-items:center; gap:7px; font:600 12px var(--font-text); cursor:pointer; }
+.pills button i { width:8px; height:8px; border-radius:50%; background:var(--c); }
+.pills button[aria-pressed="true"] { border-color:var(--c); background:color-mix(in srgb, var(--c) 14%, transparent); }
+.pills button[aria-pressed="false"] { color:var(--faint); }
+.pills button[aria-pressed="false"] i { background:transparent; border:1.5px solid var(--faint); }
+
+/* C: segmented multi-select */
+.segm { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:999px; padding:3px; gap:3px; }
+.segm button { height:30px; border-radius:999px; border:0; background:transparent; font:600 12px var(--font-text); color:var(--faint); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+.segm button i { width:7px; height:7px; border-radius:50%; background:var(--faint); }
+.segm button[aria-pressed="true"] { background:var(--surface-2); color:var(--fg); box-shadow:inset 0 -2px 0 var(--c); }
+.segm button[aria-pressed="true"] i { background:var(--c); }
+.best3 { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; font:600 13px var(--font-num); color:var(--muted); margin-top:-4px; }
+.best3 span.on { color:var(--fg); }
+
+/* D: list rows with small checks */
+.rows { display:grid; }
+.rows button { display:grid; grid-template-columns:18px 14px 1fr auto; align-items:center; gap:10px; padding:7px 0; border:0; border-top:1px solid var(--line); background:none; text-align:left; cursor:pointer; font:600 13px var(--font-text); }
+.rows button:first-child { border-top:0; }
+.rows .ck { width:16px; height:16px; border-radius:4px; border:1.5px solid var(--line-strong); display:grid; place-items:center; }
+.rows .ck svg { width:11px; height:11px; stroke:var(--bg); stroke-width:3; fill:none; display:none; }
+.rows button[aria-pressed="true"] .ck { background:var(--fg); border-color:var(--fg); }
+.rows button[aria-pressed="true"] .ck svg { display:block; }
+.rows i { width:14px; height:3px; border-radius:2px; background:var(--c); }
+.rows .r { color:var(--muted); font-weight:400; margin-left:4px; font-size:12px; }
+.rows .v { font:600 13px var(--font-num); }
+.rows button[aria-pressed="false"] { color:var(--faint); }
+.rows button[aria-pressed="false"] .v { color:var(--faint); }
+
+/* E: tap labels on the chart */
+.chart.tappable text.tl { cursor:pointer; }
+.hintline { font-size:11.5px; color:var(--faint); }
+
+/* F: small switches */
+.sw { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+.sw button { display:grid; gap:4px; justify-items:start; padding:0; border:0; background:none; cursor:pointer; text-align:left; }
+.sw .top { display:flex; align-items:center; gap:6px; font:600 12px var(--font-text); }
+.sw .tg { width:30px; height:18px; border-radius:999px; background:var(--line); position:relative; flex:none; transition:background .15s; }
+.sw .tg::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--fg); transition:transform .15s; }
+.sw button[aria-pressed="true"] .tg { background:var(--c); }
+.sw button[aria-pressed="true"] .tg::after { transform:translateX(12px); background:var(--bg); }
+.sw .v { font:600 13px var(--font-num); color:var(--muted); }
+.sw button[aria-pressed="true"] .v { color:var(--fg); }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="label">MoveMent · exercise chart</span>
+    <h1>Cleaner ways to pick rep ranges</h1>
+    <p class="lead">Each card is a working copy of the Squat chart. Tap the controls to show or hide lines. Same sample data in every option; best weights are 260 heavy, 255 medium, 205 light.</p>
+  </header>
+  <section class="grid" id="opts"></section>
+</main>
+
+<script>
+const R = [
+  { id: "heavy", name: "Heavy", reps: "1–5", c: "var(--heavy)", hex: "#FF5A1F", best: 260, v: [225, 225, 235, 235, 245, 245, 235, 255, 255, 230, 230] },
+  { id: "medium", name: "Medium", reps: "6–10", c: "var(--medium)", hex: "#F2F2F2", best: 255, v: [205, 205, 215, 215, 225, 225, 205, 235, 235, 225, 235] },
+  { id: "light", name: "Light", reps: "11+", c: "var(--light)", hex: "#6C7080", best: 205, v: [null, 185, 185, 195, 195, 195, 205, 205, 205, 205, 205] }
+];
+const X = ["9/16", "", "", "10/21", "", "", "11/18", "", "", "", "Today"];
+
+function chart(on, tappable) {
+  const W = 340, H = 140, L = 34, Rr = 52, T = 10, B = 20, lo = 170, hi = 270;
+  const n = X.length;
+  const x = (i) => L + (i * (W - L - Rr)) / (n - 1), y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+  let g = [180, 220, 260].map((v) => `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1B1E"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("");
+  X.forEach((l, i) => l && (g += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle">${l}</text>`));
+  const labels = [];
+  R.forEach((r) => {
+    const shown = on.includes(r.id);
+    let pts = [], last = null;
+    r.v.forEach((v, i) => { if (v != null) last = v; if (last != null) pts.push(`${x(i)},${y(last)}`); });
+    if (shown) {
+      g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${r.hex}" stroke-width="2" stroke-linejoin="round"/>`;
+      r.v.forEach((v, i) => v != null && (g += `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${r.hex}"/>`));
+    }
+    labels.push({ r, y: y(r.v[r.v.length - 1]), shown });
+  });
+  labels.sort((a, b) => a.y - b.y).forEach((l, i, arr) => { if (i && l.y - arr[i - 1].y < 13) l.y = arr[i - 1].y + 13; });
+  labels.forEach((l) => {
+    if (!l.shown && !tappable) return;
+    g += `<text class="tl" data-id="${l.r.id}" x="${x(n - 1) + 6}" y="${l.y + 4}" style="fill:${l.shown ? l.r.hex : "#5A5D64"};font-weight:600;${l.shown ? "" : "text-decoration:line-through"}">${tappable ? l.r.name : l.r.v[l.r.v.length - 1]}</text>`;
+  });
+  return `<div class="chart${tappable ? " tappable" : ""}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Squat best weight by rep range: ${on.join(", ") || "no lines shown"}">${g}</svg></div>`;
+}
+
+const check = `<svg viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></svg>`;
+const OPTS = [
+  { k: "A", t: "Legend text", rec: true, d: "A quiet legend under the chart: line swatch, name and best weight. Tap to hide; hidden ones go dim with a dashed swatch.",
+    trade: "<b>Cleanest.</b> No boxes at all; reads like a chart legend. Slightly smaller tap targets.",
+    ctl: (on) => `<div class="legend">${R.map((r) => `<button type="button" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><i></i>${r.name} <span class="v">${r.best}</span></button>`).join("")}</div>`, after: true },
+  { k: "B", t: "Tinted pills", d: "Rounded pills with a color dot. On = outlined and lightly tinted in that line's color; off = gray.",
+    trade: "<b>Familiar and tappable.</b> Matches the app's pill buttons. Best weights move to the chart's end labels.",
+    ctl: (on) => `<div class="pills">${R.map((r) => `<button type="button" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><i></i>${r.name} <span style="color:var(--muted);font-weight:400">${r.reps}</span></button>`).join("")}</div>` },
+  { k: "C", t: "Segmented bar", d: "One bar split in three, like the 3M / 1Y switch, but you can turn on several. A colored underline marks each one that's on; best weights sit underneath.",
+    trade: "<b>Very tidy and compact.</b> Looks like a single-choice switch at first glance, which can confuse.",
+    ctl: (on) => `<div class="segm">${R.map((r) => `<button type="button" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><i></i>${r.name}</button>`).join("")}</div><div class="best3">${R.map((r) => `<span class="${on.includes(r.id) ? "on" : ""}">${r.best}</span>`).join("")}</div>` },
+  { k: "D", t: "Checklist rows", d: "A short list under the chart: small check, swatch, name with reps, best weight on the right. The checkbox idea, but slimmer.",
+    trade: "<b>Clearest checkboxes</b> and room for details. Takes the most height (3 rows).",
+    ctl: (on) => `<div class="rows">${R.map((r) => `<button type="button" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><span class="ck">${check}</span><i></i><span>${r.name}<span class="r">${r.reps} reps</span></span><span class="v">${r.best} lb</span></button>`).join("")}</div>`, after: true },
+  { k: "E", t: "Tap the line names on the chart", d: "No separate control: each line is labeled at its end. Tap a name to hide that line; it stays as a struck-through gray label to bring it back.",
+    trade: "<b>Zero extra space.</b> Hidden but discoverable only once you know; needs a one-line hint.",
+    ctl: () => `<span class="hintline">Tap a line's name to hide or show it.</span>`, after: true, tappable: true },
+  { k: "F", t: "Mini switches", d: "Three small on/off switches in the line colors, with the best weight under each.",
+    trade: "<b>Unmistakably on/off.</b> Feels a bit like a settings screen inside a chart.",
+    ctl: (on) => `<div class="sw">${R.map((r) => `<button type="button" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><span class="top"><span class="tg"></span>${r.name}</span><span class="v">${r.best} <span style="font-size:10.5px;color:var(--muted);font-weight:400">${r.reps}</span></span></button>`).join("")}</div>` }
+];
+
+const state = OPTS.map(() => ["heavy", "medium", "light"]);
+function render(i) {
+  const o = OPTS[i], on = state[i];
+  const el = document.getElementById("opt" + i);
+  const ctl = o.ctl(on), ch = chart(on, o.tappable);
+  el.querySelector(".mock .body").innerHTML = o.after ? ch + ctl : ctl + ch;
+  el.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.id;
+    state[i] = on.includes(id) ? on.filter((x) => x !== id) : [...on, id];
+    render(i);
+  }));
+}
+document.getElementById("opts").innerHTML = OPTS.map((o, i) => `<article class="opt" id="opt${i}">
+  <header><b><span>${o.k}</span>${o.t}${o.rec ? '<span class="rec">Recommended</span>' : ""}</b><p>${o.d}</p></header>
+  <div class="mock"><div class="mockhead"><b>Squat</b><span class="label">Best weight by reps</span></div><div class="body" style="display:grid;gap:10px"></div></div>
+  <p class="tradeoff">${o.trade}</p>
+</article>`).join("");
+OPTS.forEach((_, i) => render(i));
+</script>
