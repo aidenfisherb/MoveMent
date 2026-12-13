@@ -4,7 +4,7 @@ import { db, type Exercise, type WorkoutSet } from "../../data/db";
 import { addDays, dayKey, parseDay } from "../../lib/dates";
 import { fmt } from "../../lib/format";
 import { mostReps, rangeBest, REP_RANGES, type RepRangeId, type Session } from "../../lib/progress";
-import { MultiLineChart, type Series } from "../../ui";
+import { Icon, MultiLineChart, type Series } from "../../ui";
 
 const RANGES = { "3M": 91, "1Y": 365, All: 100000 } as const;
 type Span = keyof typeof RANGES;
@@ -74,19 +74,27 @@ export function ExerciseProgress({ exercise, workoutId, todaySets, unit }: { exe
       <Header span={span} setSpan={setSpan} title="Best weight by reps" />
       {active.length ? (
         <>
-          <div className="range-chips" role="group" aria-label="Show or hide rep ranges">
-            {active.map((r) => (
-              <button key={r.id} type="button" className="range-chip" aria-pressed={!hidden.includes(r.id)} onClick={() => toggle(r.id)} style={{ "--c": COLORS[r.id] } as CSSProperties}>
-                <i aria-hidden="true" />
-                <span>{r.label} <span className="muted">{r.reps}</span></span>
-                <b className="num">{r.today != null && (r.best == null || r.today > r.best) ? <span className="up">{fmt(r.today, 1)}</span> : r.best != null ? fmt(r.best, 1) : "—"}</b>
-              </button>
-            ))}
+          <div className="range-chips" role="group" aria-label="Rep ranges to show">
+            {active.map((r) => {
+              const on = !hidden.includes(r.id);
+              const newBest = r.today != null && (r.best == null || r.today > r.best);
+              return (
+                <label key={r.id} className={`range-chip${on ? " on" : ""}`} style={{ "--c": COLORS[r.id] } as CSSProperties}>
+                  <input type="checkbox" checked={on} onChange={() => toggle(r.id)} />
+                  <span className="box" aria-hidden="true"><Icon name="check" /></span>
+                  <span className="rc-name">{r.label}</span>
+                  <span className="rc-val">
+                    <b className="num">{newBest ? <span className="up">{fmt(r.today!, 1)}</span> : r.best != null ? fmt(r.best, 1) : "—"}</b>
+                    <span className="rc-reps">{r.reps} reps</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
           {series.length ? (
             <MultiLineChart xLabels={xLabels} series={series} unit={` ${unit}`} height={140} label={`${exercise.name}: best weight per session in each rep range${hasToday ? ", with today's sets so far" : ""}`} />
           ) : (
-            <span className="small muted">Tap a rep range to show its line.</span>
+            <span className="small muted">Tick a rep range to show its line.</span>
           )}
           <TodayNote rows={rows} unit={unit} />
         </>
