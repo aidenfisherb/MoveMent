@@ -1,20 +1,24 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { db, type Exercise, type WorkoutSet } from "../../data/db";
 import { addDays, dayKey, parseDay } from "../../lib/dates";
 import { fmt } from "../../lib/format";
-import { sessionE1rm, type Session } from "../../lib/progress";
-import { LineChart } from "../../ui";
+import { mostReps, rangeBest, REP_RANGES, type RepRangeId, type Session } from "../../lib/progress";
+import { MultiLineChart, type Series } from "../../ui";
 
 const RANGES = { "3M": 91, "1Y": 365, All: 100000 } as const;
-type Range = keyof typeof RANGES;
+type Span = keyof typeof RANGES;
+const COLORS: Record<RepRangeId, string> = { heavy: "var(--series-1)", medium: "var(--series-2)", light: "var(--series-3)" };
 
 /**
- * Progress chart for one exercise, shown inside its card during a workout.
- * Past sessions are solid; today's finished sets show as a live dashed point.
+ * Progress for one exercise, shown inside its card during a workout:
+ * the best weight you lifted in each rep range (heavy 1–5, medium 6–10, light 11+),
+ * so days with different reps are compared fairly. Today's finished sets show live.
+ * Bodyweight exercises with no added weight chart most reps in a set instead.
  */
 export function ExerciseProgress({ exercise, workoutId, todaySets, unit }: { exercise: Exercise; workoutId: number; todaySets: WorkoutSet[]; unit: string }) {
-  const [range, setRange] = useState<Range>("3M");
+  const [span, setSpan] = useState<Span>("3M");
+  const [hidden, setHidden] = useState<RepRangeId[]>([]);
   const history = useLiveQuery(async () => {
     const sets = await db.sets.where("exerciseId").equals(exercise.id!).filter((s) => s.done && s.workoutId !== workoutId).toArray();
     const workouts = await db.workouts.where("id").anyOf([...new Set(sets.map((s) => s.workoutId))]).toArray();
@@ -29,28 +33,97 @@ export function ExerciseProgress({ exercise, workoutId, todaySets, unit }: { exe
     return [...byWorkout.values()].sort((a, b) => a.date.localeCompare(b.date));
   }, [exercise.id, workoutId], [] as Session[]);
 
-  const from = addDays(dayKey(), -RANGES[range]);
-  const past = history.filter((s) => s.date >= from).map((s) => ({ date: s.date, v: sessionE1rm(s) })).filter((p) => p.v > 0);
-  const bestBefore = Math.max(0, ...history.map(sessionE1rm));
-  const today = sessionE1rm({ date: dayKey(), sets: todaySets.filter((s) => s.done) });
+  const today: Session = { date: dayKey(), sets: todaySets.filter((s) => s.done) };
+  const from = addDays(dayKey(), -RANGES[span]);
+  const past = history.filter((s) => s.date >= from);
   const short = (d: string) => parseDay(d).toLocaleDateString(undefined, { month: "numeric", day: "numeric" });
-  const data = [...past.map((p) => ({ x: short(p.date), y: Math.round(p.v) })), ...(today ? [{ x: "Today", y: Math.round(today) }] : [])];
+  const hasToday = today.sets.length > 0;
+  const xLabels = [...past.map((s) => short(s.date)), ...(hasToday ? ["Today"] : [])];
+  const pad = (vals: (number | null)[]) => (hasToday ? [...vals, null] : vals);
+
+  // Bodyweight with no added weight anywhere: weight lines would be empty, so chart reps.
+  const repsMode = exercise.kind === "bodyweight" && [...history, today].every((s) => s.sets.every((x) => !x.weight));
+
+  if (repsMode) {
+    const series: Series[] = [{ name: "Most reps", color: COLORS.heavy, values: pad(past.map(mostReps)), live: hasToday ? mostReps(today) : null }];
+    const bestBefore = Math.max(0, ...history.map((s) => mostReps(s) || 0));
+    const now = mostReps(today) || 0;
+    return (
+      <div className="ex-progress">
+        <Header span={span} setSpan={setSpan} title="Most reps in a set" />
+        {xLabels.length ? <MultiLineChart xLabels={xLabels} series={series} height={130} label={`${exercise.name}: most reps in a set per session`} /> : <Empty name={exercise.name} />}
+        <span className="small muted">
+          {now ? <>Today <span className="num" style={{ color: "var(--success)" }}>{now} reps</span></> : "Today: no sets finished yet"}
+          {bestBefore > 0 && <> · best before <span className="num" style={{ color: "var(--fg)" }}>{bestBefore}</span>{now > bestBefore ? <span className="up"> · new best</span> : null}</>}
+        </span>
+      </div>
+    );
+  }
+
+  const rows = REP_RANGES.map((r) => {
+    const values = past.map((s) => rangeBest(s, r.id));
+    const all = history.map((s) => rangeBest(s, r.id)).filter((v): v is number => v != null);
+    return { ...r, values, best: all.length ? Math.max(...all) : null, today: rangeBest(today, r.id) };
+  });
+  const active = rows.filter((r) => r.best != null || r.today != null);
+  const series: Series[] = active.filter((r) => !hidden.includes(r.id)).map((r) => ({ name: `${r.label} ${r.reps}`, color: COLORS[r.id], values: pad(r.values), live: hasToday ? r.today : null }));
+  const toggle = (id: RepRangeId) => setHidden(hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]);
 
   return (
     <div className="ex-progress">
-      <div className="spread">
-        <span className="label">Est. 1-rep max</span>
-        <div className="seg">{(Object.keys(RANGES) as Range[]).map((r) => <button key={r} type="button" aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>)}</div>
-      </div>
-      {data.length ? (
-        <LineChart data={data} unit={` ${unit}`} height={130} live={!!today} label={`${exercise.name} estimated 1-rep max per session${today ? ", with today's sets so far" : ""}`} />
+      <Header span={span} setSpan={setSpan} title="Best weight by reps" />
+      {active.length ? (
+        <>
+          <div className="range-chips" role="group" aria-label="Show or hide rep ranges">
+            {active.map((r) => (
+              <button key={r.id} type="button" className="range-chip" aria-pressed={!hidden.includes(r.id)} onClick={() => toggle(r.id)} style={{ "--c": COLORS[r.id] } as CSSProperties}>
+                <i aria-hidden="true" />
+                <span>{r.label} <span className="muted">{r.reps}</span></span>
+                <b className="num">{r.today != null && (r.best == null || r.today > r.best) ? <span className="up">{fmt(r.today, 1)}</span> : r.best != null ? fmt(r.best, 1) : "—"}</b>
+              </button>
+            ))}
+          </div>
+          {series.length ? (
+            <MultiLineChart xLabels={xLabels} series={series} unit={` ${unit}`} height={140} label={`${exercise.name}: best weight per session in each rep range${hasToday ? ", with today's sets so far" : ""}`} />
+          ) : (
+            <span className="small muted">Tap a rep range to show its line.</span>
+          )}
+          <TodayNote rows={rows} unit={unit} />
+        </>
       ) : (
-        <span className="small muted">Finish a set or a past session of {exercise.name} to start the chart.</span>
+        <Empty name={exercise.name} />
       )}
-      <span className="small muted">
-        {today ? <>Today so far <span className="num" style={{ color: "var(--success)" }}>{fmt(today)} {unit}</span></> : "Today: no sets finished yet"}
-        {bestBefore > 0 && <> · best before <span className="num" style={{ color: "var(--fg)" }}>{fmt(bestBefore)} {unit}</span>{today > bestBefore ? <span className="up"> · new best</span> : null}</>}
-      </span>
     </div>
+  );
+}
+
+function Header({ span, setSpan, title }: { span: Span; setSpan: (s: Span) => void; title: string }) {
+  return (
+    <div className="spread">
+      <span className="label">{title}</span>
+      <div className="seg">{(Object.keys(RANGES) as Span[]).map((r) => <button key={r} type="button" aria-pressed={span === r} onClick={() => setSpan(r)}>{r}</button>)}</div>
+    </div>
+  );
+}
+
+function Empty({ name }: { name: string }) {
+  return <span className="small muted">Finish a set or a past session of {name} to start the chart.</span>;
+}
+
+/** One line on how today's sets compare: a new best in a range, or how far off it is. */
+function TodayNote({ rows, unit }: { rows: { id: RepRangeId; label: string; reps: string; best: number | null; today: number | null }[]; unit: string }) {
+  const done = rows.filter((r) => r.today != null);
+  if (!done.length) return <span className="small muted">Today: no sets finished yet. Numbers on the chips are your best ever in each range.</span>;
+  return (
+    <span className="small muted">
+      Today:{" "}
+      {done.map((r, i) => (
+        <span key={r.id}>
+          {i > 0 && " · "}
+          {r.label.toLowerCase()} <span className="num" style={{ color: "var(--success)" }}>{fmt(r.today!, 1)} {unit}</span>
+          {r.best == null ? " (first time in this range)" : r.today! > r.best ? <span className="up"> new best (was {fmt(r.best, 1)})</span> : r.today === r.best ? " ties your best" : <> vs best {fmt(r.best, 1)}</>}
+        </span>
+      ))}
+    </span>
   );
 }

@@ -244,3 +244,11 @@ a.btn { text-decoration: none; }
 .tabbar .resume-bar { display: flex; justify-items: normal; align-content: normal; color: var(--fg); font: 600 13px var(--font-text); gap: 10px; }
 .tabbar .resume-bar svg { width: 16px; height: 16px; }
 .app.resuming .screen { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 68px); }
+
+/* Rep-range legend chips on the exercise chart (tap to show/hide a line) */
+.range-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+.range-chip { --c: var(--accent); display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-input); background: transparent; color: var(--fg); font: 600 11px var(--font-text); text-align: left; cursor: pointer; }
+.range-chip i { width: 10px; height: 3px; border-radius: 2px; background: var(--c); grid-row: 1; }
+.range-chip b { grid-column: 1 / -1; font: 600 15px var(--font-num); }
+.range-chip[aria-pressed="false"] { opacity: .4; }
+.range-chip[aria-pressed="false"] b { text-decoration: line-through; text-decoration-thickness: 1px; }
