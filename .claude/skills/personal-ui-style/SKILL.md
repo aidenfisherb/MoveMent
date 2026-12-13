@@ -5,7 +5,7 @@ description: Aiden's personal visual style for any website, web app, dashboard, 
 
 # Personal UI Style Guide
 
-**Version 1.1** · see the Changelog at the end. Rules in §13 (Learned preferences) override earlier sections when they conflict.
+**Version 1.2** · see the Changelog at the end. Rules in §13 (Learned preferences) override earlier sections when they conflict.
 
 This file defines the visual style for every interface built for me. Follow it exactly unless my request explicitly says otherwise. This is a general system for every project, not tied to any one app. If something you need isn't covered here, extend the system in the same spirit (dark, sharp contrast, one orange accent, quiet everywhere else) rather than inventing a new look.
 
@@ -237,9 +237,10 @@ Ask at most once per preference, and batch several into one block.
 
 Newest first. Each entry: date, rule, short reason or context.
 
-- *(none yet)*
+- **2026-12-13 · Design changes always start with options.** Whenever Aiden suggests or asks for a design change (layout, a control, a card, styling of an element), don't build one version straight away. First show **3 to 6 distinct options** as visual prototypes (an artifact page with realistic content, interactive where it helps), each with a one-line description and its tradeoff, plus a recommendation. Build only after a pick. Small, unambiguous fixes (a typo, an obvious bug, a size tweak already specified) are exempt. Context: asked for after several rounds where seeing options side by side led to better choices.
 
 ## Changelog
 
+- **1.2** (2026-12-13): Learned preference: present several visual options before building any design change.
 - **1.1** (2026-11-09): Added the update protocol (§12) and Learned preferences (§13).
 - **1.0** (2026-11-09): First version, from two rounds of picks: Dark Athletic palette; Manrope + JetBrains Mono; 10px corners; outline-only cards; solid pill buttons; three-dial progress; compact density; Blaze orange `#FF5A1F`; true black background.
