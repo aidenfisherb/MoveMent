@@ -1,29 +1,21 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { db, type Exercise, type Workout, type WorkoutSet } from "../../data/db";
 import { useExercises, useSettings } from "../../data/hooks";
 import { ConfirmButton, Icon, NumInput, toast } from "../../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { fmt } from "../../lib/format";
 import { distUnitFor } from "../../lib/running";
-import { addExerciseToWorkout, addSet, deleteWorkout, finishWorkout, formatDuration, lastSetsFor, removeExerciseFromWorkout, removeSet, renameWorkout, updateSet } from "./trainingActions";
+import { addExerciseToWorkout, addSet, deleteWorkout, finishWorkout, formatDuration, lastSetsFor, removeExerciseFromWorkout, removeSet, renameWorkout, setDone, updateSet } from "./trainingActions";
+import { ExerciseProgress } from "./ExerciseProgress";
+import { useNow } from "./useNow";
 
-function useNow(interval = 1000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), interval);
-    return () => window.clearInterval(t);
-  }, [interval]);
-  return now;
-}
-
-export function ActiveWorkout({ workout }: { workout: Workout }) {
+export function ActiveWorkout({ workout, onMinimize }: { workout: Workout; onMinimize: () => void }) {
   const sets = useLiveQuery(() => db.sets.where("workoutId").equals(workout.id!).sortBy("order"), [workout.id], []);
   const exercises = useExercises();
   const settings = useSettings();
   const now = useNow();
   const [picking, setPicking] = useState(false);
-  const [lastDoneAt, setLastDoneAt] = useState<number | null>(null);
   const [name, setName] = useState(workout.name);
 
   const groups = useMemo(() => {
@@ -34,6 +26,8 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
 
   // The exercise you're on: the first one with a set left to do.
   const currentId = groups.find((g) => g.sets.some((s) => !s.done))?.ex?.id;
+  // Rest counts up from the most recently ticked set (saved, so it survives leaving the screen).
+  const lastDoneAt = Math.max(0, ...sets.filter((s) => s.done && s.doneAt).map((s) => s.doneAt!));
 
   const addExercise = async (ex: Exercise) => {
     setPicking(false);
@@ -46,33 +40,43 @@ export function ActiveWorkout({ workout }: { workout: Workout }) {
     else toast(res.prs.length ? `Saved · New PR: ${res.prs.join(", ")}` : "Workout saved");
   };
 
-  const rest = lastDoneAt ? now - lastDoneAt : 0;
-
   return (
-    <main className="screen">
-      <div className="screen-head">
-        <input className="input" style={{ fontWeight: 800, fontSize: 18, background: "transparent", border: 0, padding: 0, height: 32 }} value={name} aria-label="Workout name"
-          onChange={(e) => setName(e.target.value)} onBlur={() => renameWorkout(workout.id!, name)} />
-        <button className="btn btn-primary btn-sm" type="button" onClick={finish}>Finish</button>
+    <>
+      <main className="screen workout-screen">
+        <div className="workout-head">
+          <button className="btn icon-btn" type="button" aria-label="Minimize workout" onClick={onMinimize}><Icon name="down" /></button>
+          <input className="input workout-name" value={name} aria-label="Workout name"
+            onChange={(e) => setName(e.target.value)} onBlur={() => renameWorkout(workout.id!, name)} />
+          <ConfirmButton label="Discard" confirmLabel="Discard?" className="btn btn-ghost btn-sm discard" onConfirm={async () => { await deleteWorkout(workout.id!); toast("Workout discarded"); }} />
+        </div>
+
+        {groups.map(({ ex, sets: exSets }) => ex && (
+          <ExerciseBlock key={ex.id} ex={ex} sets={exSets} unit={settings.unit} workoutId={workout.id!} current={ex.id === currentId} />
+        ))}
+
+        {!groups.length && (
+          <div className="card"><div className="empty"><Icon name="dumbbell" /><p>Add your first exercise.</p><button className="btn" type="button" onClick={() => setPicking(true)}><Icon name="plus" />Add exercise</button></div></div>
+        )}
+
+        {picking && <ExercisePicker onPick={addExercise} onClose={() => setPicking(false)} />}
+      </main>
+
+      <div className="workout-dock" role="region" aria-label="Workout controls">
+        <div className="wd-inner">
+          <div className="wd-times">
+            <div><span className="label">Elapsed</span><div className="wd-elapsed num">{formatDuration(now - workout.startedAt)}</div></div>
+            <div style={{ textAlign: "right" }}>
+              <span className="label" style={{ color: lastDoneAt ? "var(--accent)" : undefined }}>Rest</span>
+              <div className="wd-rest num">{lastDoneAt ? formatDuration(now - lastDoneAt) : "—"}</div>
+            </div>
+          </div>
+          <div className="grid2">
+            <button className="btn" type="button" onClick={() => setPicking(true)}><Icon name="plus" />Exercise</button>
+            <button className="btn btn-primary" type="button" onClick={finish}>Finish</button>
+          </div>
+        </div>
       </div>
-      <div className="spread small">
-        <span className="muted"><span className="num" style={{ color: "var(--fg)" }}>{formatDuration(now - workout.startedAt)}</span> elapsed</span>
-        {lastDoneAt && <span className="muted">Rest <span className="num accent">{formatDuration(rest)}</span></span>}
-      </div>
-
-      {groups.map(({ ex, sets: exSets }) => ex && (
-        <ExerciseBlock key={ex.id} ex={ex} sets={exSets} unit={settings.unit} workoutId={workout.id!} current={ex.id === currentId} onDone={() => setLastDoneAt(Date.now())} />
-      ))}
-
-      {!groups.length && (
-        <div className="card"><div className="empty"><Icon name="dumbbell" /><p>Add your first exercise.</p></div></div>
-      )}
-
-      <button className="btn btn-full" type="button" onClick={() => setPicking(true)}><Icon name="plus" />Add exercise</button>
-      <ConfirmButton label="Discard workout" confirmLabel="Tap again to discard" className="btn btn-ghost btn-full" onConfirm={async () => { await deleteWorkout(workout.id!); toast("Workout discarded"); }} />
-
-      {picking && <ExercisePicker onPick={addExercise} onClose={() => setPicking(false)} />}
-    </main>
+    </>
   );
 }
 
@@ -92,7 +96,7 @@ function diffHint(s: WorkoutSet, p: WorkoutSet | undefined, unit: string) {
   return null;
 }
 
-function ExerciseBlock({ ex, sets, unit, workoutId, current, onDone }: { ex: Exercise; sets: WorkoutSet[]; unit: string; workoutId: number; current: boolean; onDone: () => void }) {
+function ExerciseBlock({ ex, sets, unit, workoutId, current }: { ex: Exercise; sets: WorkoutSet[]; unit: string; workoutId: number; current: boolean }) {
   const prev = useLiveQuery(() => lastSetsFor(ex.id!, workoutId), [ex.id, workoutId], []);
   const settings = useSettings();
   const cardio = ex.kind === "cardio";
@@ -101,17 +105,22 @@ function ExerciseBlock({ ex, sets, unit, workoutId, current, onDone }: { ex: Exe
   const [menu, setMenu] = useState(false);
   const best = prev.length ? prev.reduce((a, b) => ((b.weight || 0) * (b.reps || 0) > (a.weight || 0) * (a.reps || 0) ? b : a), prev[0]) : null;
 
+  const [chart, setChart] = useState(false);
   const toggle = (s: WorkoutSet) => {
     setEditing(null);
-    updateSet(s.id!, { done: !s.done });
-    if (!s.done) onDone();
+    setDone(s.id!, !s.done);
   };
 
   return (
     <section className={`card${current ? " current" : ""}`}>
       <div className="card-head">
         <h2>{ex.name}</h2>
-        {best && !cardio && <span className="small muted num">Last: {ex.kind === "bodyweight" && !best.weight ? "BW" : `${best.weight ?? 0}`} × {best.reps ?? 0}</span>}
+        <div className="row-gap" style={{ gap: 8, flexWrap: "nowrap" }}>
+          {best && !cardio && <span className="small muted num">Last: {ex.kind === "bodyweight" && !best.weight ? "BW" : `${best.weight ?? 0}`} × {best.reps ?? 0}</span>}
+          {!cardio && (
+            <button type="button" className={`btn icon-btn sm${chart ? " on" : ""}`} aria-label={`${chart ? "Hide" : "Show"} ${ex.name} progress`} aria-pressed={chart} onClick={() => setChart(!chart)}><Icon name="chart" /></button>
+          )}
+        </div>
       </div>
       <div className="set-rows">
         {sets.map((s, i) => {
@@ -149,6 +158,7 @@ function ExerciseBlock({ ex, sets, unit, workoutId, current, onDone }: { ex: Exe
           );
         })}
       </div>
+      {chart && <ExerciseProgress exercise={ex} workoutId={workoutId} todaySets={sets} unit={unit} />}
       <div className="spread">
         <button className="btn btn-sm" type="button" onClick={() => addSet(workoutId, ex.id!, sets[sets.length - 1])}><Icon name="plus" />Set</button>
         <button className="btn btn-ghost icon-btn sm" type="button" aria-label={`More options for ${ex.name}`} aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name="more" /></button>

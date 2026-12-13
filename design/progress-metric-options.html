@@ -1,0 +1,174 @@
+<title>Exercise Progress Measures</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: the sample sessions table, then one card per measure, each charted from that same data. Single dark look from the personal UI style. */
+:root {
+  --bg:#000; --surface:#0E0F11; --surface-2:#17181B; --line:#2A2C31; --line-strong:#3A3D44;
+  --fg:#F2F2F2; --muted:#8B8E96; --faint:#5A5D64; --accent:#FF5A1F; --success:#3DDC84; --warning:#FFC233;
+  --s1:#FF5A1F; --s2:#F2F2F2; --s3:#6C7080; --grid:#1A1B1E;
+  --font-text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font-text); -webkit-font-smoothing:antialiased; margin:0; }
+.page { max-width:1240px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:24px; }
+h1 { margin:0; font-weight:800; font-size:26px; letter-spacing:-.01em; text-wrap:balance; }
+.lead { margin:0; color:var(--muted); max-width:76ch; }
+.label { font:600 10.5px/1.2 var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+.card { border:1px solid var(--line); border-radius:10px; padding:16px; display:grid; gap:10px; min-width:0; align-content:start; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap:16px; }
+.card header { display:grid; gap:4px; }
+.card header b { font-weight:800; font-size:16px; }
+.card header b span { color:var(--accent); font-family:var(--font-num); font-size:13px; margin-right:6px; }
+.card p { margin:0; color:var(--muted); font-size:13px; }
+.reads { font-size:13px; }
+.reads b { font-weight:600; color:var(--fg); }
+.pc { display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12px; color:var(--muted); }
+.pc ul { margin:4px 0 0; padding-left:16px; display:grid; gap:2px; }
+.pc .label.g { color:var(--success); } .pc .label.r { color:var(--warning); }
+.rec { border:1px solid var(--accent); }
+.tag { display:inline-block; margin-left:6px; padding:1px 7px; border-radius:6px; font:600 10.5px var(--font-text); color:var(--accent); border:1px solid rgba(255,90,31,.5); vertical-align:2px; }
+.chart svg { width:100%; height:auto; display:block; }
+.chart text { font:10px var(--font-num); fill:var(--muted); }
+.legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+.legend i { display:inline-block; width:10px; height:3px; border-radius:2px; margin-right:6px; vertical-align:3px; }
+.tablewrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12.5px; }
+th { text-align:left; font:600 10.5px var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); padding:6px 8px; border-bottom:1px solid var(--line); }
+td { padding:6px 8px; border-top:1px solid var(--line); font-family:var(--font-num); white-space:nowrap; }
+tbody tr:first-child td { border-top:0; }
+td.new { color:var(--success); }
+.sessions td:first-child, .pr td:first-child { font-family:var(--font-text); color:var(--muted); }
+</style>
+
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="label">MoveMent · exercise progress</span>
+    <h1>How should an exercise's progress be measured?</h1>
+    <p class="lead">Your weights and reps change a lot from session to session, so a single number can jump around even when you're getting stronger. Below, 12 sample squat sessions (deliberately messy: heavy days, light days, high-rep days) are charted six different ways. Pick the one that tells the truth about your training, or a pair. They can also sit side by side as tabs on the chart.</p>
+  </header>
+
+  <section class="card">
+    <span class="label">The sample data: 12 squat sessions, Sep to Dec</span>
+    <div class="tablewrap"><table class="sessions" id="sessions"></table></div>
+  </section>
+
+  <section class="grid" id="metrics"></section>
+</main>
+
+<script>
+// Sample sessions: [date, [[weight, reps], ...]]
+const S = [
+  ["Sep 15", [[205, 10], [205, 10], [205, 9]]],
+  ["Sep 22", [[225, 6], [225, 6], [225, 5]]],
+  ["Sep 29", [[185, 15], [185, 14], [185, 12]]],
+  ["Oct 6", [[235, 5], [235, 5], [235, 4]]],
+  ["Oct 13", [[215, 8], [215, 8], [215, 8]]],
+  ["Oct 20", [[245, 3], [245, 3], [235, 4]]],
+  ["Oct 27", [[195, 12], [195, 12], [195, 11]]],
+  ["Nov 3", [[235, 6], [235, 6], [235, 5]]],
+  ["Nov 10", [[225, 8], [225, 8], [225, 7]]],
+  ["Nov 24", [[255, 3], [255, 2], [245, 3]]],
+  ["Dec 1", [[205, 12], [205, 12], [205, 10]]],
+  ["Dec 8", [[245, 5], [245, 5], [245, 4]]]
+];
+const e1 = (w, r) => (r === 1 ? w : w * (1 + r / 30));
+const best = (sets, f) => Math.max(...sets.map(([w, r]) => f(w, r)));
+const rnd = (x) => Math.round(x);
+
+document.getElementById("sessions").innerHTML =
+  `<thead><tr><th>Date</th>${S.map((s) => `<th>${s[0]}</th>`).join("")}</tr></thead><tbody><tr><td>Sets</td>${S.map((s) => `<td>${s[1].map(([w, r]) => `${w}×${r}`).join("<br>")}</td>`).join("")}</tr></tbody>`;
+
+// Generic multi-series line chart. series: [{name, color, values: (number|null)[], dashed?, dots?}]
+function chart(series, { h = 170, unit = "", lo, hi, ticks, labelLast = true } = {}) {
+  const W = 360, L = 40, R = 46, T = 12, B = 22;
+  const all = series.flatMap((s) => s.values.filter((v) => v != null));
+  lo = lo ?? Math.floor(Math.min(...all) / 10) * 10 - 10;
+  hi = hi ?? Math.ceil(Math.max(...all) / 10) * 10 + 10;
+  const n = S.length;
+  const x = (i) => L + (i * (W - L - R)) / (n - 1), y = (v) => T + ((hi - v) * (h - T - B)) / (hi - lo);
+  const tk = ticks ?? [lo, (lo + hi) / 2, hi].map(rnd);
+  let g = tk.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1B1E"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v >= 10000 ? (v / 1000).toFixed(0) + "k" : v}</text>`).join("");
+  [0, 4, 8, 11].forEach((i) => (g += `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${S[i][0]}</text>`));
+  for (const s of series) {
+    // break the line where values are missing
+    let seg = [], segs = [];
+    s.values.forEach((v, i) => { if (v == null) { if (seg.length) segs.push(seg); seg = []; } else seg.push([x(i), y(v)]); });
+    if (seg.length) segs.push(seg);
+    segs.forEach((pts) => {
+      if (pts.length > 1) g += `<polyline fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" stroke-linejoin="round" ${s.dashed ? 'stroke-dasharray="4 3"' : ""} points="${pts.map((p) => p.join(",")).join(" ")}"/>`;
+    });
+    if (s.dots !== false) s.values.forEach((v, i) => v != null && (g += `<circle cx="${x(i)}" cy="${y(v)}" r="${s.dotR || 2.5}" fill="${s.color}" ${s.dotOpacity ? `opacity="${s.dotOpacity}"` : ""}/>`));
+    if (labelLast && s.label !== false) {
+      const li = s.values.map((v, i) => (v != null ? i : -1)).filter((i) => i >= 0).pop();
+      if (li != null) g += `<text x="${x(li) + 6}" y="${y(s.values[li]) + 4}" style="fill:${s.color};font-weight:600">${rnd(s.values[li]) >= 10000 ? (s.values[li] / 1000).toFixed(1) + "k" : rnd(s.values[li])}${unit}</text>`;
+    }
+  }
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${series.map((s) => s.name).join(", ")} over 12 sample sessions">${g}</svg></div>`;
+}
+
+const e1rm = S.map((s) => best(s[1], e1));
+const smooth = e1rm.map((_, i) => { const w = e1rm.slice(Math.max(0, i - 2), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
+const range = (lo, hi) => S.map((s) => { const ok = s[1].filter(([, r]) => r >= lo && r <= hi); return ok.length ? Math.max(...ok.map(([w]) => w)) : null; });
+const heavy = range(1, 5), mid = range(6, 10), light = range(11, 99);
+// carry the last value forward so each line is continuous
+const carry = (arr) => { let last = null; return arr.map((v) => (v != null ? (last = v) : last)); };
+const volume = S.map((s) => s[1].reduce((a, [w, r]) => a + w * r, 0));
+const topSet = S.map((s) => Math.max(...s[1].map(([w]) => w)));
+
+// Rep records: best reps achieved at each weight (and when), marking when a record was set.
+function prBoard() {
+  const rec = {};
+  const events = [];
+  S.forEach(([d, sets]) => sets.forEach(([w, r]) => {
+    if (!rec[w] || r > rec[w].r) { const was = rec[w]?.r; rec[w] = { r, d }; events.push({ d, w, r, was }); }
+  }));
+  const rows = Object.entries(rec).map(([w, v]) => ({ w: +w, ...v })).sort((a, b) => b.w - a.w);
+  return `<div class="tablewrap"><table class="pr"><thead><tr><th>Weight</th><th>Best reps</th><th>Set on</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r.w} lb</td><td class="${r.d === "Dec 8" ? "new" : ""}">${r.r}</td><td style="font-family:var(--font-text);color:var(--muted)">${r.d}${r.d === "Dec 8" ? " · new" : ""}</td></tr>`).join("")}</tbody></table></div>
+  <span style="font-size:12px;color:var(--muted)">During a workout this becomes a nudge: <span style="color:var(--fg)">"245 × 5 ties your record. 6 reps beats it."</span></span>`;
+}
+
+const M = [
+  { k: "1", t: "Estimated 1-rep max (what you have now)",
+    d: "Turns each set into the heaviest single lift it predicts, and keeps the session's best.",
+    chart: chart([{ name: "Estimated 1-rep max", color: "var(--s1)", values: e1rm }], { unit: "" }),
+    reads: `Bounces between <b>${rnd(Math.min(...e1rm))}</b> and <b>${rnd(Math.max(...e1rm))}</b>. High-rep days look artificially strong (the formula overestimates past ~10 reps), and heavy triples look weak.`,
+    pros: ["One number to beat", "Already built"], cons: ["Very jumpy when reps vary", "Unreliable for 12+ rep sets"] },
+  { k: "2", t: "Smoothed 1-rep max", rec: true,
+    d: "Same estimate, but the line is the average of your last 3 sessions. Each session still shows as a faint dot.",
+    chart: chart([{ name: "Session estimates", color: "var(--s3)", values: e1rm, dots: true, label: false, width: 0.0001, dotR: 3 }, { name: "3-session average", color: "var(--s1)", values: smooth, width: 2.5 }]),
+    reads: `The trend is clear: up from <b>${rnd(smooth[2])}</b> to <b>${rnd(smooth[11])}</b>, without the noise. A bad day barely moves it.`,
+    pros: ["Shows the real trend through messy weeks", "Still one number"], cons: ["Reacts slowly: a true jump shows up over 2 to 3 sessions", "Still an estimate"] },
+  { k: "3", t: "Best weight in each rep range", rec: true,
+    d: "Compares like with like: separate lines for heavy (1–5 reps), medium (6–10) and light (11+). Each line only moves when you train in that range.",
+    chart: chart([{ name: "Heavy 1–5", color: "var(--s1)", values: carry(heavy), label: false }, { name: "Medium 6–10", color: "var(--s2)", values: carry(mid), label: false }, { name: "Light 11+", color: "var(--s3)", values: carry(light), label: false }]) + `<div class="legend"><span><i style="background:var(--s1)"></i>Heavy 1–5</span><span><i style="background:var(--s2)"></i>Medium 6–10</span><span><i style="background:var(--s3)"></i>Light 11+</span></div>`,
+    reads: `Best heavy set rose <b>235 → 255</b>, medium <b>205 → 235</b>, light <b>185 → 205</b>. These are weights you actually lifted, no formula. (Lines hold their last value between sessions in that range.)`,
+    pros: ["Honest: real lifts, not estimates", "Makes sense when you vary reps on purpose"], cons: ["Three lines to read", "A range you rarely train goes flat"] },
+  { k: "4", t: "Session volume",
+    d: "Total weight moved for the exercise that day: every set's weight × reps, added up.",
+    chart: chart([{ name: "Volume", color: "var(--s1)", values: volume }], { lo: 1500, hi: 8500, ticks: [2000, 5000, 8000] }),
+    reads: `Peaks on high-rep days (<b>${(Math.max(...volume) / 1000).toFixed(1)}k</b>) and dips on heavy days (<b>${(Math.min(...volume) / 1000).toFixed(1)}k</b>). It measures work done, not strength.`,
+    pros: ["Good for muscle-building goals", "Rewards extra sets"], cons: ["Goes down on heavy days even when you're stronger", "Adding a set looks like progress"] },
+  { k: "5", t: "Rep records (PR board)",
+    d: "Not a line: a list of your best reps at each weight. Progress means beating a record: more reps at a weight, or a new heavier weight.",
+    chart: prBoard(),
+    reads: `Shows exactly what to beat next time at the weight you're using. Works no matter how much reps vary.`,
+    pros: ["Clear target for the set you're about to do", "No formulas"], cons: ["No single trend line", "Gets long if you use many different weights"] },
+  { k: "6", t: "Top set weight",
+    d: "The heaviest weight you used that session, labeled with its reps.",
+    chart: chart([{ name: "Top set", color: "var(--s1)", values: topSet }], { lo: 170, hi: 270, ticks: [180, 220, 260] }),
+    reads: `Simple, but drops on light days (<b>185</b> on a 15-rep day) even if you're improving.`,
+    pros: ["Easiest to understand"], cons: ["Ignores reps completely", "Jumps around as much as #1"] }
+];
+
+document.getElementById("metrics").innerHTML = M.map((m) => `<article class="card${m.rec ? " rec" : ""}">
+  <header><b><span>${m.k}</span>${m.t}${m.rec ? '<span class="tag">Recommended</span>' : ""}</b><p>${m.d}</p></header>
+  ${m.chart}
+  <div class="reads">${m.reads}</div>
+  <div class="pc"><div><span class="label g">Good</span><ul>${m.pros.map((x) => `<li>${x}</li>`).join("")}</ul></div><div><span class="label r">Watch out</span><ul>${m.cons.map((x) => `<li>${x}</li>`).join("")}</ul></div></div>
+</article>`).join("");
+</script>

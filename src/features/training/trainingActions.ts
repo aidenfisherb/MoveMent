@@ -91,6 +91,11 @@ export function updateSet(id: number, patch: Partial<WorkoutSet>) {
   return db.sets.update(id, patch);
 }
 
+/** Tick a set on or off. The time it's ticked starts the rest timer. */
+export function setDone(id: number, done: boolean) {
+  return db.sets.update(id, { done, doneAt: done ? Date.now() : undefined });
+}
+
 export function removeSet(id: number) {
   return db.sets.delete(id);
 }

@@ -3,7 +3,8 @@ import { fmt } from "../lib/format";
 export interface Point { x: string; y: number }
 
 /** Orange line chart with horizontal gridlines and the latest point labeled. */
-export function LineChart({ data, unit = "", height = 160, label }: { data: Point[]; unit?: string; height?: number; label: string }) {
+/** Orange line chart. `live` draws the last point as a dashed green "in progress" value. */
+export function LineChart({ data, unit = "", height = 160, label, live }: { data: Point[]; unit?: string; height?: number; label: string; live?: boolean }) {
   const W = 340, H = height, L = 40, R = 46, T = 12, B = 22;
   if (data.length === 0) return null;
   const ys = data.map((d) => d.y);
@@ -27,9 +28,23 @@ export function LineChart({ data, unit = "", height = 160, label }: { data: Poin
           </g>
         ))}
         {xIdx.map((i) => <text key={i} x={x(i)} y={H - 6} textAnchor="middle">{data[i].x}</text>)}
-        <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={data.map((d, i) => `${x(i)},${y(d.y)}`).join(" ")} />
-        <circle cx={x(data.length - 1)} cy={y(last.y)} r="4" fill="var(--accent)" />
-        <text x={x(data.length - 1) + 7} y={y(last.y) + 4} style={{ fill: "var(--fg)", fontWeight: 600 }}>{fmt(last.y, 1)}{unit}</text>
+        {(() => {
+          const solid = live ? data.slice(0, -1) : data;
+          const li = data.length - 1;
+          return (
+            <>
+              {solid.length > 1 && <polyline fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" points={solid.map((d, i) => `${x(i)},${y(d.y)}`).join(" ")} />}
+              {live && li > 0 && <line x1={x(li - 1)} y1={y(data[li - 1].y)} x2={x(li)} y2={y(last.y)} stroke="var(--success)" strokeWidth="1.5" strokeDasharray="3 3" />}
+              {live ? (
+                <circle cx={x(li)} cy={y(last.y)} r="5" fill="none" stroke="var(--success)" strokeWidth="2" strokeDasharray="3 2" />
+              ) : (
+                <circle cx={x(li)} cy={y(last.y)} r="4" fill="var(--accent)" />
+              )}
+              {live && solid.length > 0 && <circle cx={x(solid.length - 1)} cy={y(solid[solid.length - 1].y)} r="3" fill="var(--accent)" />}
+              <text x={x(li) + 7} y={y(last.y) + 4} style={{ fill: live ? "var(--success)" : "var(--fg)", fontWeight: 600 }}>{fmt(last.y, 1)}{unit}</text>
+            </>
+          );
+        })()}
       </svg>
     </div>
   );
