@@ -8,6 +8,9 @@ Personal calorie/macro + workout tracker for one user (iPhone, installed as a PW
 - Data is local-only (IndexedDB via Dexie). No backend. The only network calls allowed are the free food APIs (Open Food Facts, USDA) and the user's own Strava API app (`features/training/runs/stravaApi.ts`). Strava secrets/tokens live in settings, listed in `PRIVATE_SETTING_KEYS`, and never go into backups.
 - AI food estimates come in by copy/paste from the Claude app (`features/food/claudeImport.ts`), using the `skills/movement-food-photo` skill uploaded to claude.ai. Keep the MOVEMENT block format in sync between the two.
 
+## Design process
+Whenever the user suggests or asks for a design change, first publish **3 to 6 distinct options** as a prototype artifact (realistic content, interactive where useful), each with a one-line tradeoff and a recommendation. Build only after they pick. Small unambiguous fixes are exempt. (Also recorded in the `personal-ui-style` skill, §13.)
+
 ## Stack
 Vite + React 18 + TypeScript, Dexie (`src/data/db.ts`), vite-plugin-pwa, @zxing/browser for barcodes (lazy-loaded; iPhone Safari has no BarcodeDetector). Charts are hand-written SVG (`src/ui/charts.tsx`). Deployed to GitHub Pages under `/MoveMent/`.
 

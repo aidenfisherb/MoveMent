@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { db, type Activity, type Routine, type Workout } from "../../data/db";
 import { useActiveWorkout, useExercises, useSettings } from "../../data/hooks";
 import { parseDay } from "../../lib/dates";
@@ -7,6 +7,7 @@ import { fmt } from "../../lib/format";
 import { distUnitFor, formatPace, formatTime, toUnit } from "../../lib/running";
 import { Icon } from "../../ui";
 import { ActiveWorkout } from "./ActiveWorkout";
+import { ResumeBar } from "./ResumeBar";
 import { RoutineEditor } from "./RoutineEditor";
 import { startWorkout } from "./trainingActions";
 import { activityLabel, RunDetailSheet } from "./runs/RunSheets";
@@ -14,10 +15,10 @@ import { RunsCard } from "./runs/RunsCard";
 import { ShareRoutineSheet } from "./share/ShareRoutineSheet";
 import { WorkoutDetail } from "./WorkoutDetail";
 
-export default function TrainScreen() {
+export default function TrainScreen({ minimized, onMinimize, onResume }: { minimized: boolean; onMinimize: () => void; onResume: () => void }) {
   const active = useActiveWorkout();
-  if (active) return <ActiveWorkout workout={active} />;
-  return <TrainHome />;
+  if (active && !minimized) return <ActiveWorkout workout={active} onMinimize={onMinimize} />;
+  return <TrainHome resumeBanner={active ? <ResumeBar workout={active} onResume={onResume} inline /> : null} />;
 }
 
 /* ---------------- Home: running, routines, history ---------------- */
@@ -28,7 +29,7 @@ function fmtMinutes(ms: number) {
   return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`;
 }
 
-function TrainHome() {
+function TrainHome({ resumeBanner }: { resumeBanner: ReactNode }) {
   const routines = useLiveQuery(() => db.routines.orderBy("name").toArray(), [], []);
   const exercises = useExercises();
   const exName = (id: number) => exercises.find((e) => e.id === id)?.name ?? "Exercise";
@@ -61,6 +62,7 @@ function TrainHome() {
   return (
     <main className="screen">
       <div className="screen-head"><h1>Train</h1></div>
+      {resumeBanner}
       <button className="btn btn-primary btn-full" type="button" onClick={() => startWorkout()}><Icon name="play" />Start empty workout</button>
 
       <RunsCard />

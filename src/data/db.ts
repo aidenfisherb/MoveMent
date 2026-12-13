@@ -60,6 +60,8 @@ export interface WorkoutSet {
   minutes?: number;
   distance?: number;
   done: boolean;
+  /** When the set was ticked off; drives the rest timer. */
+  doneAt?: number;
 }
 
 export interface BodyWeight { date: string; weight: number }

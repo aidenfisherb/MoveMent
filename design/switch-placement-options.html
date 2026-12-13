@@ -1,0 +1,148 @@
+<title>Switch Placement</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one working copy of the Squat card per placement option, wrapping on small screens. Single dark look from the personal UI style. */
+:root {
+  --bg:#000; --surface:#0E0F11; --surface-2:#17181B; --line:#2A2C31; --line-strong:#3A3D44;
+  --fg:#F2F2F2; --muted:#8B8E96; --faint:#5A5D64; --accent:#FF5A1F; --on-accent:#000; --success:#3DDC84; --grid:#1A1B1E;
+  --font-text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font-text); -webkit-font-smoothing:antialiased; margin:0; }
+.page { max-width:1240px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:24px; }
+h1 { margin:0; font-weight:800; font-size:26px; letter-spacing:-.01em; text-wrap:balance; }
+.lead { margin:0; color:var(--muted); max-width:72ch; }
+.label { font:600 10.5px/1.2 var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap:20px; align-items:start; }
+.opt { display:grid; gap:10px; min-width:0; }
+.opt header b { font-weight:800; font-size:16px; }
+.opt header b span { color:var(--accent); font-family:var(--font-num); font-size:13px; margin-right:6px; }
+.opt header p { margin:4px 0 0; color:var(--muted); font-size:13px; }
+.tradeoff { font-size:12.5px; color:var(--muted); margin:0; }
+.tradeoff b { color:var(--fg); font-weight:600; }
+.rec { color:var(--accent); font:600 10.5px var(--font-text); border:1px solid rgba(255,90,31,.5); border-radius:6px; padding:1px 7px; margin-left:6px; vertical-align:2px; }
+.mock { border:1px solid var(--accent); border-radius:10px; padding:12px; display:grid; gap:10px; max-width:380px; }
+.mockhead { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.mockhead b { font-size:15px; font-weight:800; }
+.chart svg { width:100%; height:auto; display:block; }
+.chart text { font:10px var(--font-num); fill:var(--muted); }
+button { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:2px; gap:2px; }
+.seg span { height:24px; padding:0 9px; border-radius:999px; font:600 11px var(--font-text); color:var(--muted); display:grid; place-items:center; }
+.seg span.on { background:var(--accent); color:var(--on-accent); }
+.sets { display:grid; gap:0; }
+.sets div { display:flex; align-items:center; gap:10px; padding:5px 0; border-top:1px solid var(--line); font:600 15px var(--font-num); }
+.sets div:first-child { border-top:0; }
+.dot { width:26px; height:26px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font:600 12px var(--font-num); }
+.dot.o { background:transparent; border:2px solid var(--accent); color:var(--accent); }
+.sets small { font-size:11px; color:var(--muted); font-weight:400; margin:0 4px 0 2px; }
+
+/* the switch itself (same in every option) */
+.swb { display:inline-flex; align-items:center; gap:6px; padding:0; border:0; background:none; cursor:pointer; font:600 12px var(--font-text); white-space:nowrap; }
+.tg { width:30px; height:18px; border-radius:999px; background:var(--line); position:relative; flex:none; transition:background .15s; }
+.tg::after { content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--fg); transition:transform .15s; }
+.swb[aria-pressed="true"] .tg { background:var(--c); }
+.swb[aria-pressed="true"] .tg::after { transform:translateX(12px); background:var(--bg); }
+.swb[aria-pressed="false"] { color:var(--faint); }
+.swb .v { font:600 12px var(--font-num); color:var(--muted); }
+.swb.sm .tg { width:26px; height:16px; } .swb.sm .tg::after { width:12px; height:12px; } .swb.sm[aria-pressed="true"] .tg::after { transform:translateX(10px); }
+
+.row3 { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.side { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; }
+.side .col { display:grid; gap:12px; }
+.overlay { position:relative; }
+.overlay .float { position:absolute; left:40px; top:4px; display:flex; gap:10px; background:rgba(0,0,0,.75); padding:4px 8px; border-radius:8px; }
+.strip { display:grid; grid-template-columns:repeat(3,1fr); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.strip > div { padding:8px 10px; display:grid; gap:4px; border-left:1px solid var(--line); }
+.strip > div:first-child { border-left:0; }
+.strip .best { font:600 15px var(--font-num); }
+.strip .best small { font:400 10.5px var(--font-num); color:var(--muted); margin-left:3px; }
+.strip [aria-pressed="false"] ~ .best { color:var(--faint); }
+.drawer { display:flex; justify-content:space-between; align-items:center; }
+.linkbtn { background:none; border:0; color:var(--accent); font:600 12px var(--font-text); cursor:pointer; padding:0; display:inline-flex; gap:4px; align-items:center; }
+.panel { border:1px solid var(--line); border-radius:8px; padding:10px; display:grid; gap:10px; }
+.panel .r { display:flex; justify-content:space-between; align-items:center; }
+.panel .r .v { font:600 13px var(--font-num); color:var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="label">MoveMent · exercise chart</span>
+    <h1>Where should the switches go?</h1>
+    <p class="lead">Same mini switches, six placements. Each card is the Squat exercise card mid-workout with its chart open, so you can judge it in context. Tap the switches to try them.</p>
+  </header>
+  <section class="grid" id="opts"></section>
+</main>
+
+<script>
+const R = [
+  { id: "heavy", name: "Heavy", reps: "1–5", c: "#FF5A1F", best: 260, v: [225, 225, 235, 235, 245, 245, 235, 255, 255, 230, 230] },
+  { id: "medium", name: "Medium", reps: "6–10", c: "#F2F2F2", best: 255, v: [205, 205, 215, 215, 225, 225, 205, 235, 235, 225, 235] },
+  { id: "light", name: "Light", reps: "11+", c: "#6C7080", best: 205, v: [null, 185, 185, 195, 195, 195, 205, 205, 205, 205, 205] }
+];
+const X = ["9/16", "", "", "10/21", "", "", "11/18", "", "", "", "Today"];
+function chart(on, h = 140) {
+  const W = 340, L = 34, Rr = 40, T = 10, B = 20, lo = 170, hi = 270, n = X.length;
+  const x = (i) => L + (i * (W - L - Rr)) / (n - 1), y = (v) => T + ((hi - v) * (h - T - B)) / (hi - lo);
+  let g = [180, 220, 260].map((v) => `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1B1E"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("");
+  X.forEach((l, i) => l && (g += `<text x="${x(i)}" y="${h - 4}" text-anchor="middle">${l}</text>`));
+  const labels = [];
+  R.filter((r) => on.includes(r.id)).forEach((r) => {
+    let pts = [], last = null;
+    r.v.forEach((v, i) => { if (v != null) last = v; if (last != null) pts.push(`${x(i)},${y(last)}`); });
+    g += `<polyline points="${pts.join(" ")}" fill="none" stroke="${r.c}" stroke-width="2" stroke-linejoin="round"/>`;
+    r.v.forEach((v, i) => v != null && (g += `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="${r.c}"/>`));
+    labels.push({ r, y: y(r.v[r.v.length - 1]) });
+  });
+  labels.sort((a, b) => a.y - b.y).forEach((l, i, a) => { if (i && l.y - a[i - 1].y < 12) l.y = a[i - 1].y + 12; });
+  labels.forEach((l) => (g += `<text x="${x(n - 1) + 6}" y="${l.y + 4}" style="fill:${l.r.c};font-weight:600">${l.r.v[l.r.v.length - 1]}</text>`));
+  if (!on.length) g += `<text x="${W / 2}" y="${h / 2}" text-anchor="middle" style="fill:#5A5D64;font-size:11px">Turn on a rep range</text>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Squat best weight by rep range">${g}</svg></div>`;
+}
+const sw = (r, on, { small = false, val = false, valRight = false } = {}) =>
+  `<button type="button" class="swb${small ? " sm" : ""}" data-id="${r.id}" aria-pressed="${on.includes(r.id)}" style="--c:${r.c}"><span class="tg"></span>${r.name}${val ? ` <span class="v">${r.best}</span>` : ""}</button>`;
+const seg = `<span class="seg"><span class="on">3M</span><span>1Y</span><span>All</span></span>`;
+const sets = `<div class="sets"><div><span class="dot">✓</span>260<small>lb</small>× 3</div><div><span class="dot o">2</span>255<small>lb</small>× 6</div></div>`;
+
+const OPTS = [
+  { k: "1", t: "Header row, next to the title", rec: true,
+    d: "Small switches sit on the chart's header line in place of the \"Best weight by reps\" label. The time span moves below the chart. Best weights show at the end of each line.",
+    trade: "<b>Most compact</b>: no extra rows, controls sit right above what they change.",
+    body: (on) => `<div class="row3" style="align-items:center">${R.map((r) => sw(r, on, { small: true })).join("")}</div>${chart(on)}<div style="display:flex;justify-content:flex-end">${seg}</div>` },
+  { k: "2", t: "Beside the time span", d: "One line above the chart: switches on the left, 3M / 1Y / All on the right. All chart controls in one place.",
+    trade: "<b>Tidy single control row</b>, but tight on small phones (labels shrink to dots + names).",
+    body: (on) => `<div class="drawer"><div style="display:flex;gap:10px">${R.map((r) => sw(r, on, { small: true })).join("")}</div>${seg}</div>${chart(on)}` },
+  { k: "3", t: "Stat strip under the chart", d: "A three-column strip below the chart: each column has its switch on top and the best weight + reps below, like a scoreboard.",
+    trade: "<b>Pairs each switch with its number.</b> Adds one compact row; looks deliberate, not like settings.",
+    body: (on) => `<div class="drawer"><span class="label">Best weight by reps</span>${seg}</div>${chart(on)}<div class="strip">${R.map((r) => `<div>${sw(r, on, { small: true })}<span class="best" style="${on.includes(r.id) ? "" : "color:var(--faint)"}">${r.best}<small>${r.reps}</small></span></div>`).join("")}</div>` },
+  { k: "4", t: "Column beside the chart", d: "The switches stack vertically to the right of the chart, lined up like a legend. The chart gets a little narrower.",
+    trade: "<b>Reads as a legend</b> right where the lines end. Chart loses about a quarter of its width.",
+    body: (on) => `<div class="drawer"><span class="label">Best weight by reps</span>${seg}</div><div class="side">${chart(on, 150)}<div class="col">${R.map((r) => sw(r, on, { small: true })).join("")}</div></div>` },
+  { k: "5", t: "Floating on the chart", d: "A small translucent bar floats in the chart's top corner holding the switches, like a map's layer control.",
+    trade: "<b>Zero extra space.</b> Can cover the top of the lines on busy charts.",
+    body: (on) => `<div class="drawer"><span class="label">Best weight by reps</span>${seg}</div><div class="overlay">${chart(on, 150)}<div class="float">${R.map((r) => sw(r, on, { small: true })).join("")}</div></div>` },
+  { k: "6", t: "Behind a \"Lines\" button", d: "Switches are hidden until you tap \"Lines ▾\" under the chart; a small panel opens with the three switches and best weights.",
+    trade: "<b>Cleanest default view.</b> One extra tap whenever you want to change lines.",
+    body: (on, open) => `<div class="drawer"><span class="label">Best weight by reps</span>${seg}</div>${chart(on)}<div class="drawer"><span class="label" style="text-transform:none;letter-spacing:0;font-size:11.5px">${on.length} of 3 lines shown</span><button type="button" class="linkbtn" data-toggle>Lines ${open ? "▴" : "▾"}</button></div>${open ? `<div class="panel">${R.map((r) => `<div class="r">${sw(r, on)}<span class="v">${r.best} lb · ${r.reps}</span></div>`).join("")}</div>` : ""}` }
+];
+const state = OPTS.map(() => ({ on: ["heavy", "medium", "light"], open: false }));
+function render(i) {
+  const st = state[i], el = document.getElementById("o" + i);
+  el.querySelector(".body").innerHTML = sets + OPTS[i].body(st.on, st.open);
+  el.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.id; st.on = st.on.includes(id) ? st.on.filter((x) => x !== id) : [...st.on, id]; render(i);
+  }));
+  el.querySelector("[data-toggle]")?.addEventListener("click", () => { st.open = !st.open; render(i); });
+}
+document.getElementById("opts").innerHTML = OPTS.map((o, i) => `<article class="opt" id="o${i}">
+  <header><b><span>${o.k}</span>${o.t}${o.rec ? '<span class="rec">Recommended</span>' : ""}</b><p>${o.d}</p></header>
+  <div class="mock"><div class="mockhead"><b>Squat</b><span class="label">Last: 255 × 3</span></div><div class="body" style="display:grid;gap:10px"></div></div>
+  <p class="tradeoff">${o.trade}</p></article>`).join("");
+OPTS.forEach((_, i) => render(i));
+</script>

@@ -1,0 +1,247 @@
+<title>Workout Dock Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: scrollable phone prototypes (each screen scrolls inside its frame so docked parts can be felt), then exercise-chart variants. Single dark look from the personal UI style. */
+:root {
+  --bg:#000; --surface:#0E0F11; --surface-2:#17181B; --line:#2A2C31; --line-strong:#3A3D44;
+  --fg:#F2F2F2; --muted:#8B8E96; --faint:#5A5D64; --accent:#FF5A1F; --accent-dim:rgba(255,90,31,.14); --on-accent:#000;
+  --success:#3DDC84; --danger:#FF4D6A; --grid:#1A1B1E;
+  --font-text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:400 14px/1.5 var(--font-text); -webkit-font-smoothing:antialiased; margin:0; }
+.page { max-width:1640px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:28px; }
+h1 { margin:0; font-weight:800; font-size:26px; letter-spacing:-.01em; text-wrap:balance; }
+h2.sec { margin:0; font-weight:800; font-size:20px; }
+.lead { margin:0; color:var(--muted); max-width:74ch; }
+.label { font:600 10.5px/1.2 var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.options { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap:28px; align-items:start; }
+.opt { display:grid; gap:10px; min-width:0; }
+.opt header { display:grid; gap:4px; }
+.opt header b { font-weight:800; font-size:17px; }
+.opt header b span { color:var(--accent); font-family:var(--font-num); font-size:14px; margin-right:6px; }
+.opt header p { margin:0; color:var(--muted); font-size:13px; }
+.why { margin:0; padding-left:18px; color:var(--muted); font-size:12.5px; display:grid; gap:2px; }
+.num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); } .small { font-size:11.5px; }
+svg.i { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* Phone: fixed height, the screen scrolls inside */
+.phone { position:relative; width:100%; max-width:360px; height:660px; border:1px solid var(--line-strong); border-radius:30px; overflow:hidden; background:var(--bg); justify-self:center; display:flex; flex-direction:column; }
+.scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; position:relative; }
+.scroll::-webkit-scrollbar { display:none; }
+.content { padding:12px 12px 16px; display:grid; gap:10px; }
+.tabbar { height:50px; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr); text-align:center; font:600 10px var(--font-text); color:var(--muted); align-items:center; flex:none; background:var(--bg); }
+.tabbar .on { color:var(--accent); }
+.hint { position:absolute; right:10px; top:50%; font:600 10px var(--font-text); color:var(--faint); writing-mode:vertical-rl; letter-spacing:.1em; pointer-events:none; }
+
+.btn { height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--line); font:700 13px var(--font-text); display:inline-flex; align-items:center; justify-content:center; gap:6px; color:var(--fg); white-space:nowrap; background:transparent; cursor:pointer; }
+.btn.p { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn.sm { height:28px; padding:0 11px; font-size:12px; }
+.btn.ghost { border-color:transparent; color:var(--muted); }
+.btn.danger { border-color:var(--danger); color:var(--danger); }
+.btn.full { width:100%; }
+.ib { width:32px; height:32px; border-radius:50%; border:1px solid var(--line); display:grid; place-items:center; color:var(--fg); background:transparent; flex:none; cursor:pointer; }
+.ib.p { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+
+/* Exercise cards (option A rows) */
+.card { border:1px solid var(--line); border-radius:10px; padding:11px; display:grid; gap:4px; }
+.card.cur { border-color:var(--accent); }
+.ch { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.ch b { font-size:15px; font-weight:800; }
+.ch .r { display:flex; align-items:center; gap:8px; }
+.srow { display:flex; align-items:center; gap:10px; padding:5px 0; border-top:1px solid var(--line); }
+.srow:first-of-type { border-top:0; }
+.dot { width:28px; height:28px; border-radius:50%; border:2px solid var(--accent); color:var(--accent); display:grid; place-items:center; font:600 12px var(--font-num); flex:none; }
+.dot.on { background:var(--accent); color:var(--on-accent); }
+.dot.on svg { width:14px; height:14px; stroke-width:3; }
+.val { font:600 15px var(--font-num); }
+.val small { font-size:11px; color:var(--muted); font-weight:400; margin:0 4px 0 2px; }
+.done .val { color:var(--muted); }
+.hintx { margin-left:auto; font:11px var(--font-num); color:var(--success); }
+.foot { display:flex; justify-content:space-between; padding-top:4px; }
+
+/* A: sticky top bar */
+.topbar { position:sticky; top:0; z-index:5; background:rgba(0,0,0,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:10px 12px; display:grid; gap:6px; }
+.topbar .row1 { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.topbar .row1 b { font-size:17px; font-weight:800; }
+.times { display:flex; gap:14px; align-items:baseline; }
+.times .t { font:700 20px var(--font-num); }
+.times .rest { font:600 13px var(--font-num); color:var(--accent); }
+.menu { position:absolute; right:12px; top:52px; z-index:6; border:1px solid var(--line); background:var(--surface-2); border-radius:10px; padding:6px; display:none; min-width:170px; }
+.menu.open { display:grid; gap:2px; }
+.menu button { text-align:left; background:none; border:0; color:var(--fg); font:600 13px var(--font-text); padding:8px 10px; border-radius:8px; display:flex; gap:8px; align-items:center; cursor:pointer; }
+.menu button.danger { color:var(--danger); }
+.menu button:hover { background:var(--surface); }
+
+/* B: bottom action bar */
+.dockbar { flex:none; border-top:1px solid var(--line); background:var(--bg); padding:8px 10px; display:grid; grid-template-columns:auto 1fr auto auto; gap:8px; align-items:center; }
+.clock { display:grid; line-height:1.1; }
+.clock .t { font:700 18px var(--font-num); }
+.clock .rest { font:600 11px var(--font-num); color:var(--accent); }
+
+/* C: floating pill + fab */
+.pill { position:absolute; left:50%; transform:translateX(-50%); bottom:62px; z-index:6; background:var(--surface-2); border:1px solid var(--line-strong); border-radius:999px; padding:6px 8px 6px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 6px 24px rgba(0,0,0,.6); }
+.pill .t { font:700 15px var(--font-num); }
+.pill .sep { width:1px; height:18px; background:var(--line-strong); }
+.pill .rest { font:600 12px var(--font-num); color:var(--accent); }
+.fab { position:absolute; right:14px; bottom:62px; z-index:6; width:46px; height:46px; border-radius:50%; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; border:0; box-shadow:0 6px 20px rgba(255,90,31,.35); cursor:pointer; }
+.fab svg { width:22px; height:22px; stroke-width:2.4; }
+.headC { display:flex; justify-content:space-between; align-items:center; padding:12px 12px 0; }
+.headC b { font-size:18px; font-weight:800; }
+
+/* D: focus mode, dock replaces tab bar */
+.headD { position:sticky; top:0; z-index:5; background:var(--bg); padding:10px 12px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); }
+.headD b { font-size:16px; font-weight:800; }
+.dockD { flex:none; border-top:1px solid var(--line); background:var(--surface); padding:10px 12px 12px; display:grid; gap:8px; }
+.dockD .top { display:flex; justify-content:space-between; align-items:center; }
+.bigt { font:700 26px/1 var(--font-num); }
+.restbar { height:4px; border-radius:2px; background:var(--line); overflow:hidden; }
+.restbar i { display:block; height:100%; background:var(--accent); width:60%; transition:width 1s linear; }
+.dockD .acts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+/* Chart variants */
+.chart svg { width:100%; height:auto; display:block; }
+.chart text { font:10px var(--font-num); fill:var(--muted); }
+.mini { border-top:1px solid var(--line); padding-top:8px; margin-top:4px; display:grid; gap:6px; }
+.chip { height:24px; padding:0 9px; border-radius:999px; border:1px solid var(--line); font:600 11px var(--font-text); display:inline-flex; align-items:center; color:var(--fg); gap:4px; }
+.chip.on { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.sheet { position:absolute; left:0; right:0; bottom:0; z-index:8; background:var(--bg); border-top:1px solid var(--line-strong); border-radius:16px 16px 0 0; padding:10px 12px 14px; display:grid; gap:8px; }
+.shade { position:absolute; inset:0; background:rgba(0,0,0,.65); z-index:7; }
+.grab { width:34px; height:4px; border-radius:2px; background:var(--line); justify-self:center; }
+.stats3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.stats3 b { font:600 15px var(--font-num); display:block; }
+.hist div { display:flex; justify-content:space-between; font:12px var(--font-num); padding:4px 0; border-top:1px solid var(--line); }
+.hist div:first-child { border-top:0; }
+.hist span:first-child { color:var(--muted); font-family:var(--font-text); }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+</svg>
+
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="label">MoveMent · during a workout</span>
+    <h1>Keep the timer and buttons in reach</h1>
+    <p class="lead">Each phone below scrolls on its own, so you can feel what stays put. The clocks tick. Pick a dock option (A–D) and a chart option (1–3), or mix them.</p>
+  </header>
+
+  <h2 class="sec">Part 1 · Where the timer, Add exercise and Discard live</h2>
+  <section class="options" id="docks"></section>
+
+  <h2 class="sec">Part 2 · Live progress chart on each exercise</h2>
+  <p class="lead" style="margin-top:-16px">The same chart as Progress → Strength (estimated 1-rep max per session), but for just this exercise, without leaving the workout.</p>
+  <section class="options" id="charts"></section>
+</main>
+
+<script>
+const icon = (id) => `<svg class="i"><use href="#${id}"/></svg>`;
+const EX = [
+  { n: "Squat", last: "235 × 6", sets: [["240", "6", 1, "+5 lb"], ["240", "6", 1, "+5 lb"], ["240", "6", 0, "+5 lb"]], cur: true },
+  { n: "Romanian deadlift", last: "195 × 8", sets: [["195", "8"], ["195", "8"], ["195", "8"]] },
+  { n: "Leg press", last: "360 × 12", sets: [["370", "12", 0, "+10 lb"], ["370", "12", 0, "+10 lb"], ["370", "12", 0, "+10 lb"]] },
+  { n: "Walking lunge", last: "40 × 10", sets: [["40", "10"], ["40", "10"], ["40", "10"]] },
+  { n: "Calf raise", last: "90 × 15", sets: [["90", "15"], ["90", "15"], ["90", "15"]] }
+];
+const card = (e, chartBtn = "") => `<div class="card${e.cur ? " cur" : ""}">
+  <div class="ch"><b>${e.n}</b><span class="r"><span class="small muted num">Last: ${e.last}</span>${chartBtn}</span></div>
+  ${e.sets.map((s, i) => `<div class="srow${s[2] ? " done" : ""}"><span class="dot${s[2] ? " on" : ""}">${s[2] ? icon("check") : i + 1}</span><span class="val">${s[0]}<small>lb</small>× ${s[1]}</span>${s[3] ? `<span class="hintx">${s[3]}</span>` : ""}</div>`).join("")}
+  <div class="foot"><span class="btn sm">${icon("plus")}Set</span><span class="ib" style="border-color:transparent;color:var(--muted)">${icon("more")}</span></div>
+</div>`;
+const cards = (btn) => EX.map((e) => card(e, btn)).join("");
+const tabbar = `<div class="tabbar"><div>Today</div><div>Food</div><div class="on">Train</div><div>Progress</div></div>`;
+
+const docks = [
+  { k: "A", t: "Sticky top bar", d: "The header stays pinned while you scroll: workout name, big elapsed time, rest timer and Finish. Discard moves into a ⋯ menu; Add exercise stays at the end of the list.",
+    why: ["Familiar: like a phone's status bar for the workout", "Add exercise still needs a scroll to the bottom (or use the ⋯ menu)"],
+    html: `<div class="scroll">
+      <div class="topbar"><div class="row1"><b>Legs</b><span style="display:flex;gap:6px"><button class="ib" onclick="this.closest('.phone').querySelector('.menu').classList.toggle('open')" aria-label="More">${icon("more")}</button><span class="btn p sm">Finish</span></span></div>
+        <div class="times"><span class="t" data-el>12:04</span><span class="small muted">elapsed</span><span class="rest" data-rest>Rest 1:12</span></div></div>
+      <div class="menu"><button>${icon("plus")}Add exercise</button><button>${icon("clock")}Rest timer: 2:00</button><button class="danger">${icon("trash")}Discard workout</button></div>
+      <div class="content">${cards()}<span class="btn full">${icon("plus")}Add exercise</span></div></div>${tabbar}` },
+  { k: "B", t: "Bottom action bar", d: "A bar just above the tab bar holds the clock, + Exercise and Finish, always in thumb reach. Discard is in the bar's ⋯ menu.",
+    why: ["Everything one thumb-tap away", "Takes ~56 px of screen at the bottom"],
+    html: `<div class="scroll"><div class="content"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;font-weight:800">Legs</b></div>${cards()}</div></div>
+      <div class="menu" style="top:auto;bottom:112px"><button>${icon("clock")}Rest timer: 2:00</button><button class="danger">${icon("trash")}Discard workout</button></div>
+      <div class="dockbar"><div class="clock"><span class="t" data-el>12:04</span><span class="rest" data-rest>Rest 1:12</span></div><span></span>
+        <button class="ib" onclick="this.closest('.phone').querySelector('.menu').classList.toggle('open')" aria-label="More">${icon("more")}</button>
+        <span style="display:flex;gap:6px"><span class="btn sm">${icon("plus")}Exercise</span><span class="btn p sm">Finish</span></span></div>${tabbar}` },
+  { k: "C", t: "Floating timer pill + button", d: "A small floating pill shows elapsed and rest time; a round orange + adds an exercise. Finish and ⋯ (with Discard) sit at the top.",
+    why: ["Lightest look; content uses the full screen", "Pill can cover the last row while scrolling"],
+    html: `<div class="scroll"><div class="headC"><b>Legs</b><span style="display:flex;gap:6px"><button class="ib" onclick="this.closest('.phone').querySelector('.menu').classList.toggle('open')" aria-label="More">${icon("more")}</button><span class="btn p sm">Finish</span></span></div>
+      <div class="menu"><button>${icon("clock")}Rest timer: 2:00</button><button class="danger">${icon("trash")}Discard workout</button></div>
+      <div class="content" style="padding-bottom:110px">${cards()}</div></div>
+      <div class="pill">${icon("clock")}<span class="t" data-el>12:04</span><span class="sep"></span><span class="rest" data-rest>Rest 1:12</span></div>
+      <button class="fab" aria-label="Add exercise">${icon("plus")}</button>${tabbar}` },
+  { k: "D", t: "Focus mode dock", d: "During a workout the tab bar is replaced by a workout dock: big elapsed time, a rest countdown bar, + Exercise and Finish. Discard and a minimize arrow sit at the top.",
+    why: ["Clearest: the whole bottom is about the workout", "Leave via the ⌄ button to reach other tabs mid-workout"],
+    html: `<div class="scroll"><div class="headD"><button class="ib" aria-label="Minimize">${icon("down")}</button><b>Legs</b><span class="btn ghost sm" style="color:var(--danger)">Discard</span></div>
+      <div class="content">${cards()}</div></div>
+      <div class="dockD"><div class="top"><div><span class="label">Elapsed</span><div class="bigt" data-el>12:04</div></div><div style="text-align:right"><span class="label" style="color:var(--accent)">Rest</span><div class="num" style="font-weight:700;color:var(--accent)" data-restonly>1:12 / 2:00</div></div></div>
+        <div class="restbar"><i data-bar></i></div>
+        <div class="acts"><span class="btn">${icon("plus")}Exercise</span><span class="btn p">Finish</span></div></div>` }
+];
+document.getElementById("docks").innerHTML = docks.map((o) => `<article class="opt"><header><b><span>${o.k}</span>${o.t}</b><p>${o.d}</p></header><div class="phone">${o.html}<span class="hint">SCROLL</span></div><ul class="why">${o.why.map((w) => `<li>${w}</li>`).join("")}</ul></article>`).join("");
+
+// e1RM series for the charts
+const SERIES = [221, 224, 228, 226, 233, 236, 240, 243, 252];
+function lineChart(h = 120) {
+  const W = 320, L = 34, R = 40, T = 10, B = 18, lo = 210, hi = 260;
+  const x = (i) => L + (i * (W - L - R)) / (SERIES.length - 1), y = (v) => T + ((hi - v) * (h - T - B)) / (hi - lo);
+  let s = [220, 240, 260].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#1A1B1E"/><text x="${L - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join("");
+  s += `<polyline fill="none" stroke="#FF5A1F" stroke-width="2" stroke-linejoin="round" points="${SERIES.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>`;
+  const li = SERIES.length - 1;
+  s += `<circle cx="${x(li - 1)}" cy="${y(SERIES[li - 1])}" r="3" fill="#FF5A1F"/>`;
+  s += `<circle cx="${x(li)}" cy="${y(SERIES[li])}" r="4.5" fill="none" stroke="#3DDC84" stroke-width="2" stroke-dasharray="3 2"/><text x="${x(li) + 7}" y="${y(SERIES[li]) + 4}" style="fill:#3DDC84;font-weight:600">252</text>`;
+  s += `<text x="${L}" y="${h - 4}">Oct 12</text><text x="${W - R}" y="${h - 4}" text-anchor="end">Today</text>`;
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Squat estimated 1-rep max over 9 sessions, rising from 221 to 252 lb today">${s}</svg></div>`;
+}
+const chartBtn = (on) => `<button class="ib${on ? " p" : ""}" style="width:28px;height:28px" aria-label="Show progress chart">${icon("chart")}</button>`;
+const sq = EX[0];
+const charts = [
+  { k: "1", t: "Chart button opens it inside the card", d: "A small chart icon on each exercise card. Tap it and the chart slides open under the sets; tap again to close. Today's sets show as a green dashed point, updating as you finish sets.",
+    why: ["See it without leaving the card", "Card gets taller while open"],
+    html: `<div class="scroll"><div class="content">
+      <div class="card cur"><div class="ch"><b>Squat</b><span class="r"><span class="small muted num">Last: 235 × 6</span>${chartBtn(true)}</span></div>
+      ${sq.sets.map((s, i) => `<div class="srow${s[2] ? " done" : ""}"><span class="dot${s[2] ? " on" : ""}">${s[2] ? icon("check") : i + 1}</span><span class="val">${s[0]}<small>lb</small>× ${s[1]}</span><span class="hintx">${s[3]}</span></div>`).join("")}
+      <div class="mini"><div style="display:flex;justify-content:space-between;align-items:center"><span class="label">Est. 1-rep max</span><span style="display:flex;gap:4px"><span class="chip on">3M</span><span class="chip">1Y</span></span></div>${lineChart()}<span class="small muted">Today so far: <span class="num" style="color:var(--success)">252 lb</span> · best ever <span class="num" style="color:var(--fg)">243 lb</span> → new PR on track</span></div>
+      <div class="foot"><span class="btn sm">${icon("plus")}Set</span><span class="ib" style="border-color:transparent;color:var(--muted)">${icon("more")}</span></div></div>
+      ${card(EX[1], chartBtn(false))}${card(EX[2], chartBtn(false))}</div></div>${tabbar}` },
+  { k: "2", t: "Pop-up sheet with history", d: "The chart icon (or Progress in the ⋯ menu) opens a sheet over the workout: chart, best/last/today numbers, and recent sessions. Swipe down to get back.",
+    why: ["Most detail: chart plus past sessions", "Covers the workout while open"],
+    html: `<div class="scroll"><div class="content">${cards(chartBtn(false))}</div></div><div class="shade"></div>
+      <div class="sheet"><div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;font-weight:800">Squat progress</b><span class="ib">✕</span></div>
+      <div class="stats3"><div><span class="label">Best e1RM</span><b>243</b></div><div><span class="label">Last time</span><b>235×6</b></div><div><span class="label">Today</span><b style="color:var(--success)">240×6</b></div></div>
+      ${lineChart(110)}
+      <div class="hist"><div><span>Nov 30</span><span>235 × 6, 6, 6</span></div><div><span>Nov 23</span><span>230 × 6, 6, 5</span></div><div><span>Nov 16</span><span>225 × 6, 6, 6</span></div></div></div>${tabbar}` },
+  { k: "3", t: "Always-on sparkline", d: "Every exercise card shows a tiny trend line next to its name, always visible. Tap it to expand into the full chart (like option 1).",
+    why: ["Glanceable: trend for every exercise at once", "Adds visual detail to every card"],
+    html: `<div class="scroll"><div class="content">${EX.slice(0, 4).map((e, k) => {
+      const pts = [[0, 14], [10, 12], [20, 11], [30, 12], [40, 8], [50, 7], [60, 5], [70, 3]].map(([a, b]) => `${a},${b + (k % 2) * 2}`).join(" ");
+      return card(e, `<svg viewBox="0 0 74 18" width="64" height="18" aria-label="trend up"><polyline points="${pts}" fill="none" stroke="#FF5A1F" stroke-width="1.6" stroke-linejoin="round"/><circle cx="70" cy="${3 + (k % 2) * 2}" r="2" fill="#FF5A1F"/></svg>`).replace(/<span class="small muted num">Last: [^<]*<\/span>/, "");
+    }).join("")}</div></div>${tabbar}` }
+];
+document.getElementById("charts").innerHTML = charts.map((o) => `<article class="opt"><header><b><span>${o.k}</span>${o.t}</b><p>${o.d}</p></header><div class="phone">${o.html}</div><ul class="why">${o.why.map((w) => `<li>${w}</li>`).join("")}</ul></article>`).join("");
+
+// Ticking clocks: elapsed counts up, rest counts down from 2:00.
+let el = 12 * 60 + 4, rest = 72;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+setInterval(() => {
+  el++; rest = rest > 0 ? rest - 1 : 120;
+  document.querySelectorAll("[data-el]").forEach((n) => (n.textContent = mmss(el)));
+  document.querySelectorAll("[data-rest]").forEach((n) => (n.textContent = `Rest ${mmss(rest)}`));
+  document.querySelectorAll("[data-restonly]").forEach((n) => (n.textContent = `${mmss(rest)} / 2:00`));
+  document.querySelectorAll("[data-bar]").forEach((n) => (n.style.width = `${(rest / 120) * 100}%`));
+}, 1000);
+</script>

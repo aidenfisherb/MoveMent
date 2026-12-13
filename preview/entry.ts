@@ -150,8 +150,30 @@ async function seedGaps() {
   await db.settings.put({ key: "previewGapsSeeded", value: true });
 }
 
+/** Varied-rep squat sessions (heavy, medium and light days) so the rep-range chart has real lines. */
+async function seedRepVariety() {
+  if (await db.settings.get("previewRepVarietySeeded")) return;
+  const squat = (await db.exercises.where("name").equals("Squat").first())?.id;
+  if (!squat) return;
+  const plan: [number, [number, number][]][] = [
+    [88, [[205, 10], [205, 10], [205, 9]]], [81, [[225, 5], [225, 5], [225, 4]]], [74, [[185, 15], [185, 14], [185, 12]]],
+    [67, [[215, 8], [215, 8], [215, 8]]], [60, [[235, 4], [235, 4], [235, 3]]], [53, [[195, 12], [195, 12], [195, 11]]],
+    [46, [[225, 8], [225, 8], [225, 7]]], [39, [[245, 3], [245, 3], [235, 4]]], [32, [[205, 12], [205, 12], [205, 10]]],
+    [25, [[235, 6], [235, 6], [235, 5]]], [18, [[255, 3], [255, 2], [245, 3]]]
+  ];
+  for (const [ago, sets] of plan) {
+    const date = addDays(today, -ago);
+    const startedAt = new Date(`${date}T07:00:00`).getTime();
+    const workoutId = await db.workouts.add({ date, name: "Squat day", startedAt, finishedAt: startedAt + 45 * 60000 });
+    let o = 0;
+    for (const [weight, reps] of sets) await db.sets.add({ workoutId, exerciseId: squat, order: o++, weight, reps, done: true });
+  }
+  await db.settings.put({ key: "previewRepVarietySeeded", value: true });
+}
+
 seed()
   .then(seedRuns)
+  .then(seedRepVariety)
   .then(seedGaps)
   .catch((e) => console.error("Preview seed failed", e))
   .finally(() => import("../src/main"));
