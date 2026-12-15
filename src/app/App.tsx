@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useActiveWorkout } from "../data/hooks";
-import { Icon, ToastHost } from "../ui";
+import { Icon, toast, ToastHost } from "../ui";
+import { CLAUDE_SYNC_EVENT } from "../lib/mailbox";
 import { ResumeBar } from "../features/training/ResumeBar";
+import { syncFromClaude, undoClaudeSync } from "../features/food/claudeActions";
 import TodayScreen from "../features/today/TodayScreen";
 import FoodScreen from "../features/food/FoodScreen";
 import TrainScreen from "../features/training/TrainScreen";
@@ -33,6 +35,22 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   const resume = () => { setMinimized(false); go("train"); };
+
+  // Meals Claude logged through the connector: pick them up on open and whenever the app comes back.
+  useEffect(() => {
+    const pull = () => {
+      if (document.visibilityState !== "visible") return;
+      syncFromClaude().then((r) => {
+        if (!r.logIds.length) return;
+        const what = r.names.length === 1 ? r.names[0] : `${r.names.length} foods`;
+        toast(`Added from Claude: ${what} · ${Math.round(r.kcal).toLocaleString()} kcal`, { ms: 8000, action: { label: "Undo", run: () => undoClaudeSync(r.logIds) } });
+      }).catch(() => { /* offline or not set up: try again next time */ });
+    };
+    pull();
+    document.addEventListener("visibilitychange", pull);
+    window.addEventListener(CLAUDE_SYNC_EVENT, pull);
+    return () => { document.removeEventListener("visibilitychange", pull); window.removeEventListener(CLAUDE_SYNC_EVENT, pull); };
+  }, []);
 
   return (
     <div className={`app${active && minimized ? " resuming" : ""}`}>

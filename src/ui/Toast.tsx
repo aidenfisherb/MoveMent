@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /* ---------- Toast ---------- */
-type ToastMsg = { text: string; error?: boolean; action?: { label: string; run: () => void } };
+type ToastMsg = { text: string; error?: boolean; ms?: number; action?: { label: string; run: () => void } };
 let pushToast: (t: ToastMsg) => void = () => {};
 export const toast = (text: string, opts: Omit<ToastMsg, "text"> = {}) => pushToast({ text, ...opts });
 
@@ -12,7 +12,7 @@ export function ToastHost() {
     pushToast = (t) => {
       setMsg(t);
       window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setMsg(null), t.action ? 5000 : 3000);
+      timer.current = window.setTimeout(() => setMsg(null), t.ms ?? (t.action ? 5000 : 3000));
     };
   }, []);
   if (!msg) return null;

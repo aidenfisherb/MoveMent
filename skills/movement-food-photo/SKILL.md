@@ -1,6 +1,6 @@
 ---
 name: movement-food-photo
-description: Estimate calories and macros from food photos or descriptions and reply with a MOVEMENT block that pastes straight into Aiden's MoveMent tracker app, one entry per separate food. Use whenever Aiden sends a photo of food or a meal, describes a meal, asks to "macro this", "log this", "how many calories", or mentions MoveMent with food.
+description: Estimate calories and macros from food photos or descriptions and log them to Aiden's MoveMent tracker app, one entry per separate food: through the MoveMent connector's log_food tool when it's available, otherwise as a MOVEMENT block to paste. Use whenever Aiden sends a photo of food or a meal, describes a meal, asks to "macro this", "log this", "how many calories", or mentions MoveMent with food.
 ---
 
 # MoveMent food estimates
@@ -15,6 +15,17 @@ Split what Aiden sends into the foods Aiden would log separately, and give each 
 - **One entry:** the components of a single dish or plate that reads as one thing. A burrito bowl, a sandwich with chips on the same plate, or "chicken and rice" are each **1 entry**.
 - When unsure, follow how Aiden phrased it: each thing named separately gets its own entry.
 - Drinks with calories (smoothie, latte, soda) are their own entry. Water and black coffee are skipped.
+
+## If the MoveMent connector is available (preferred)
+
+When a `log_food` tool from the MoveMent connector is available, **log the foods with it instead of asking Aiden to copy anything**:
+
+1. Estimate the foods exactly as described below.
+2. Call `log_food` once with every entry in `items` (`name`, `serving`, `grams` if you can judge it, `kcal`, `protein`, `carbs`, `fat`). Pass `meal` only if Aiden said which meal or it's obvious (e.g. "lunch"); otherwise leave it out and the app decides from the time.
+3. Reply short: one line per food with its calories and macros, then one line naming the biggest uncertainty. **Don't show the MOVEMENT block** when the call succeeded.
+4. If the tool call fails or the connector isn't available, fall back to the MOVEMENT block below so Aiden can paste it.
+
+If Aiden corrects something after you've logged it ("it was half the rice"), say that the first version is already in MoveMent and can be undone or edited there, and offer to log the corrected version.
 
 ## What to do
 

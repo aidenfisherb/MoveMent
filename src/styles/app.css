@@ -256,3 +256,6 @@ a.btn { text-decoration: none; }
 .mini-switch[aria-checked="true"] .tg::after { transform: translateX(10px); background: var(--bg); }
 .mini-switch[aria-checked="false"] { color: var(--faint); }
 .chart-controls .seg button { padding: 0 9px; }
+
+/* Food entries logged by Claude through the connector */
+.from-claude { color: var(--accent); margin-right: 5px; display: inline-grid; vertical-align: -1px; }

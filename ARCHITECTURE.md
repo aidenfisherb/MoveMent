@@ -17,6 +17,8 @@ flowchart LR
   app -- "food search / barcode" --> off["Open Food Facts API"]
   app -- "food search" --> usda["USDA FoodData Central API"]
   app -- "sync runs (your own API app)" --> strava["Strava API"]
+  claude["Claude app (connector)"] -- "log_food" --> mailbox["Mailbox Worker (Cloudflare, free)"]
+  app -- "pick up + delete meal notes" --> mailbox
   app -- "Back up / Restore" --> files["iCloud Drive / Files<br/>(JSON backup)"]
 ```
 

@@ -8,6 +8,7 @@ import { fmt } from "../../lib/format";
 import { ConfirmButton, Icon, NumInput, toast } from "../../ui";
 import { exportBackup, hasPhotos, readBackupFile, restoreBackup, type Backup } from "./backup";
 import { switchUnit } from "./units";
+import { ConnectorCard } from "./ConnectorCard";
 
 export default function SettingsScreen({ go }: { go: (r: Route) => void }) {
   const s = useSettings();
@@ -88,6 +89,8 @@ export default function SettingsScreen({ go }: { go: (r: Route) => void }) {
         </div>
         <span className="small muted">Switching converts your past weigh-ins and lifts.</span>
       </section>
+
+      <ConnectorCard />
 
       <section className="card">
         <div className="card-head"><h2>USDA food search</h2></div>

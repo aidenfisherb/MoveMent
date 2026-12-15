@@ -16,10 +16,15 @@ export interface Settings {
   stravaExpiresAt?: number;
   stravaAthlete?: string;
   stravaLastSync?: number;
+  /** Claude connector link (contains the mailbox's secret key). Never backed up. */
+  connectorLink?: string;
+  /** Mailbox meal ids already logged, so a meal is never added twice. */
+  claudeSeenIds?: string[];
+  claudeLastSync?: number;
 }
 
 /** Settings keys that must never leave the device (excluded from backup files). */
-export const PRIVATE_SETTING_KEYS = ["stravaClientSecret", "stravaRefreshToken", "stravaAccessToken", "stravaExpiresAt"];
+export const PRIVATE_SETTING_KEYS = ["stravaClientSecret", "stravaRefreshToken", "stravaAccessToken", "stravaExpiresAt", "connectorLink"];
 
 export const DEFAULT_SETTINGS: Settings = {
   targets: { kcal: 2400, p: 180, c: 260, f: 70 },

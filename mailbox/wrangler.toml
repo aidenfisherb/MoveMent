@@ -1,0 +1,12 @@
+# Cloudflare Worker config for the MoveMent mailbox (see mailbox/README.md).
+name = "movement-mailbox"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+APP_ORIGIN = "https://aidenfisherb.github.io"
+
+# Filled in during setup: `npx wrangler kv namespace create MAILBOX` prints the id.
+[[kv_namespaces]]
+binding = "MAILBOX"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"

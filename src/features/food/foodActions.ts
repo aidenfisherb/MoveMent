@@ -2,7 +2,7 @@ import { db, type Food, type FoodLog, type Meal } from "../../data/db";
 import { scale } from "../../lib/macros";
 
 /** Save a food the first time it's used (or bump its "recent" ranking), then log an amount of it. */
-export async function logFood(food: Food, grams: number, meal: Meal, date: string) {
+export async function logFood(food: Food, grams: number, meal: Meal, date: string, extra: Partial<FoodLog> = {}) {
   let foodId = food.id;
   const meta = { lastUsed: Date.now(), useCount: (food.useCount || 0) + 1 };
   if (!foodId && food.sourceId) {
@@ -12,7 +12,7 @@ export async function logFood(food: Food, grams: number, meal: Meal, date: strin
   if (foodId) await db.foods.update(foodId, meta);
   else foodId = await db.foods.add({ ...food, ...meta });
   // Nutrition is copied onto the log so later edits to the food don't rewrite history.
-  await db.foodLogs.add({ date, meal, foodId, name: food.name, grams, ...scale(food.per100, grams), createdAt: Date.now() });
+  return db.foodLogs.add({ date, meal, foodId, name: food.name, grams, ...scale(food.per100, grams), createdAt: Date.now(), ...extra });
 }
 
 export async function createFood(food: Food) {
