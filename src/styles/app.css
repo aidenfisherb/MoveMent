@@ -219,8 +219,9 @@ a.btn { text-decoration: none; }
 .code-box { display: block; font: 600 14px/1.4 var(--font-num); word-break: break-all; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-input); padding: 10px 12px; user-select: all; -webkit-user-select: all; }
 
 /* Workout focus mode: sticky header and a dock in place of the tab bar */
-.workout-screen { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); padding-top: 0; }
-.workout-head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 10; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; background: var(--bg); padding: calc(env(safe-area-inset-top, 0px) + 10px) 0 10px; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); border-bottom: 1px solid var(--line); }
+.workout-screen { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+/* Static header (scrolls away with the page); the screen's own top padding clears the status bar. */
+.workout-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .workout-name { font-weight: 800; font-size: 17px; background: transparent; border: 0; padding: 0; height: 32px; text-align: center; }
 .workout-head .discard { color: var(--danger); }
 .workout-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
