@@ -88,7 +88,7 @@ export default function FoodScreen() {
               <div className="rows">
                 {items.map((l) => (
                   <button key={l.id} type="button" className="row" onClick={() => setEditing(l)}>
-                    <span className="name">{l.name}</span>
+                    <span className="name">{l.fromClaude ? <span className="from-claude" title="Logged by Claude"><Icon name="sparkle" size={12} /></span> : null}{l.name}</span>
                     <span className="sub num">{fmt(l.grams)} g · {fmt(l.p)}p {fmt(l.c)}c {fmt(l.f)}f</span>
                     <span className="val">{fmt(l.kcal)}</span>
                   </button>

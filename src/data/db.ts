@@ -32,6 +32,8 @@ export interface FoodLog extends Macros {
   name: string;
   grams: number;
   createdAt: number;
+  /** Set when the entry arrived from Claude through the connector (time it was picked up). */
+  fromClaude?: number;
 }
 
 export type ExerciseKind = "weight" | "bodyweight" | "cardio";

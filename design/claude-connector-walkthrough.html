@@ -1,0 +1,271 @@
+<title>Claude Connector Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: one reading column of sections: storyboard of phones, architecture diagram, inbox options, decisions, setup steps. Single dark look from the personal UI style. */
+:root {
+  --bg:#000; --surface:#0E0F11; --surface-2:#17181B; --line:#2A2C31; --line-strong:#3A3D44;
+  --fg:#F2F2F2; --muted:#8B8E96; --faint:#5A5D64; --accent:#FF5A1F; --accent-dim:rgba(255,90,31,.14); --on-accent:#000;
+  --success:#3DDC84; --warning:#FFC233; --claude:#D97757; --claude-bg:#262624; --claude-fg:#F5F4EE;
+  --font-text:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-num:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--fg); font:400 14px/1.55 var(--font-text); -webkit-font-smoothing:antialiased; margin:0; }
+.page { max-width:1180px; margin:0 auto; padding-block:28px 64px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:grid; gap:36px; }
+h1 { margin:0; font-weight:800; font-size:28px; letter-spacing:-.01em; text-wrap:balance; }
+h2 { margin:0; font-weight:800; font-size:20px; text-wrap:balance; }
+h2 span { color:var(--accent); font-family:var(--font-num); font-size:15px; margin-right:8px; }
+p { margin:0; }
+.lead { color:var(--muted); max-width:72ch; }
+.label { font:600 10.5px/1.2 var(--font-text); text-transform:uppercase; letter-spacing:.08em; color:var(--muted); }
+.num { font-family:var(--font-num); font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); } .small { font-size:12px; }
+section { display:grid; gap:14px; }
+svg.i { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+
+/* Storyboard */
+.story { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap:18px; align-items:start; }
+.step { display:grid; gap:8px; }
+.step .cap { display:grid; gap:2px; }
+.step .cap b { font-size:14px; font-weight:800; }
+.step .cap b span { color:var(--accent); font-family:var(--font-num); margin-right:6px; }
+.step .cap p { font-size:12.5px; color:var(--muted); }
+.phone { border:1px solid var(--line-strong); border-radius:26px; overflow:hidden; height:470px; display:flex; flex-direction:column; max-width:300px; width:100%; }
+.scr { flex:1; padding:12px; display:grid; gap:8px; align-content:start; overflow:hidden; }
+/* Claude app look (neutral, not a copy of its brand) */
+.claude { background:var(--claude-bg); color:var(--claude-fg); }
+.claude .bar { display:flex; justify-content:space-between; font:600 12px var(--font-text); color:#bfbcb2; padding-bottom:6px; border-bottom:1px solid #3a3936; }
+.bubble-me { justify-self:end; width:72%; background:#3a3936; border-radius:14px 14px 4px 14px; padding:6px; display:grid; gap:6px; }
+.photo { height:96px; border-radius:10px; background:linear-gradient(135deg,#6b8f4e,#c7a15a 55%,#8a5a3c); position:relative; }
+.photo::after { content:"photo of salad + chicken & rice"; position:absolute; inset:auto 6px 6px 6px; font:600 9px var(--font-text); color:rgba(255,255,255,.85); }
+.bubble-me span { font-size:12px; padding:0 4px 2px; }
+.reply { display:grid; gap:6px; font-size:12px; line-height:1.45; }
+.tool { display:flex; align-items:center; gap:6px; border:1px solid #4a4945; border-radius:8px; padding:5px 8px; font:600 11px var(--font-num); color:#d7d4ca; }
+.tool i { width:8px; height:8px; border-radius:50%; background:var(--success); }
+.allow { border:1px solid #4a4945; border-radius:10px; padding:8px; display:grid; gap:6px; font-size:11.5px; }
+.allow .b { display:flex; gap:6px; } .allow .b span { flex:1; text-align:center; border-radius:999px; padding:4px; font-weight:700; border:1px solid #5a5954; }
+.allow .b span.p { background:var(--claude); border-color:var(--claude); color:#1a1a18; }
+/* MoveMent look */
+.mm { background:var(--bg); }
+.mm .h1 { font-weight:800; font-size:18px; }
+.card { border:1px solid var(--line); border-radius:10px; padding:10px; display:grid; gap:6px; }
+.card.acc { border-color:var(--accent); }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; padding:4px 0; border-top:1px solid var(--line); }
+.row:first-of-type { border-top:0; }
+.row .k { font:600 12px var(--font-num); }
+.btn { height:30px; padding:0 12px; border-radius:999px; border:1px solid var(--line); font:700 12px var(--font-text); display:inline-flex; align-items:center; justify-content:center; gap:5px; color:var(--fg); white-space:nowrap; }
+.btn.p { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+.btn.full { width:100%; }
+.tabbar { height:44px; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(4,1fr); font:600 9.5px var(--font-text); color:var(--muted); text-align:center; align-items:center; }
+.tabbar .on { color:var(--accent); }
+.tabbar .badge { position:relative; }
+.tabbar .badge::after { content:"2"; position:absolute; top:-12px; left:56%; width:15px; height:15px; border-radius:50%; background:var(--accent); color:#000; font:700 9px/15px var(--font-num); }
+.ai { display:flex; gap:6px; font-size:11px; color:var(--muted); }
+.ai svg { color:var(--accent); }
+.toast { justify-self:center; border:1px solid var(--line); background:var(--surface-2); border-radius:999px; padding:5px 12px; font-size:11.5px; display:inline-flex; gap:6px; align-items:center; }
+.toast i { width:7px; height:7px; border-radius:50%; background:var(--success); }
+
+/* Architecture */
+.arch { border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:14px; }
+.flow { display:grid; grid-template-columns:1fr 54px 1fr 54px 1fr; align-items:stretch; }
+.node { border:1px solid var(--line); border-radius:10px; padding:12px; display:grid; gap:4px; align-content:start; }
+.node b { font-size:14px; font-weight:800; }
+.node .small { color:var(--muted); }
+.node.mid { border-color:var(--accent); }
+.node.end { border-color:var(--line-strong); }
+.arrow { display:grid; place-items:center; color:var(--muted); font:10.5px var(--font-num); text-align:center; }
+.arrow svg { width:40px; height:16px; }
+.dataline { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap:10px; }
+.box { border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:12.5px; color:var(--muted); display:grid; gap:4px; }
+.box b { color:var(--fg); font-weight:700; }
+.box code { font:12px var(--font-num); color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:1px 5px; word-break:break-word; }
+@media (max-width:760px) { .flow { grid-template-columns:1fr; } .arrow svg { transform:rotate(90deg); } .arrow { padding:4px 0; } }
+
+/* Options */
+.opts { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:18px; align-items:start; }
+.opt { display:grid; gap:8px; }
+.opt header b { font-weight:800; font-size:15px; }
+.opt header b span { color:var(--accent); font-family:var(--font-num); margin-right:6px; }
+.opt header p, .opt .t { font-size:12.5px; color:var(--muted); }
+.rec { color:var(--accent); font:600 10px var(--font-text); border:1px solid rgba(255,90,31,.5); border-radius:6px; padding:1px 6px; margin-left:6px; vertical-align:2px; }
+.phone.sm { height:380px; }
+
+/* Decisions + steps */
+.dec { display:grid; gap:10px; }
+.dec .q { border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:grid; gap:6px; }
+.dec .q b { font-weight:800; }
+.dec .q .choices { display:flex; gap:8px; flex-wrap:wrap; }
+.dec .q .choices span { border:1px solid var(--line); border-radius:999px; padding:3px 10px; font-size:12px; }
+.dec .q .choices span.def { border-color:var(--accent); color:var(--accent); }
+ol.steps { margin:0; padding:0; list-style:none; display:grid; gap:0; counter-reset:s; }
+ol.steps li { display:grid; grid-template-columns:30px 1fr auto; gap:12px; align-items:start; padding:10px 0; border-top:1px solid var(--line); counter-increment:s; }
+ol.steps li:first-child { border-top:0; }
+ol.steps li::before { content:counter(s); width:26px; height:26px; border-radius:50%; border:1.5px solid var(--accent); color:var(--accent); display:grid; place-items:center; font:600 12px var(--font-num); }
+ol.steps li > div > b { display:block; }
+ol.steps li span.muted { font-size:12.5px; }
+ol.steps .who { font:600 10.5px var(--font-text); text-transform:uppercase; letter-spacing:.08em; padding:2px 7px; border-radius:6px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+ol.steps .who.me { border-color:rgba(255,90,31,.5); color:var(--accent); }
+.facts { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap:10px; }
+.fact { border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:grid; gap:2px; }
+.fact b { font:700 18px var(--font-num); }
+.fact span { font-size:12px; color:var(--muted); }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 40 16"><path d="M2 8h32M28 3l6 5-6 5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5 10 17l9-10"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></symbol>
+</svg>
+
+<main class="page">
+  <header style="display:grid;gap:8px">
+    <span class="label">MoveMent · Claude connector</span>
+    <h1>Send a photo to Claude, find it in MoveMent</h1>
+    <p class="lead">This is the end result before anything is built: what you'll see, how the pieces connect, three looks for the inbox to pick from, and the one-time setup. Mock-ups use sample meals.</p>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <h2><span>1</span>What it looks like, start to finish</h2>
+    <div class="story">
+      <div class="step">
+        <div class="cap"><b><span>1</span>You send the photo</b><p>In the Claude app, as you do today. No prompt needed; the skill knows what to do.</p></div>
+        <div class="phone claude"><div class="scr">
+          <div class="bar"><span>Food log</span><span>Claude</span></div>
+          <div class="bubble-me"><div class="photo"></div><span>lunch</span></div>
+          <div class="reply"><span>Side salad (~150 g) · 180 kcal<br>Chicken and rice (~430 g) · 560 kcal</span></div>
+          <div class="allow"><b>Allow Claude to use “MoveMent: log_food”?</b><span style="color:#bfbcb2">Sends 2 foods to your MoveMent inbox.</span><div class="b"><span>Deny</span><span class="p">Always allow</span></div></div>
+        </div></div>
+        <span class="small muted">Only the first time: tap <b>Always allow</b> and it never asks again.</span>
+      </div>
+      <div class="step">
+        <div class="cap"><b><span>2</span>Claude logs it for you</b><p>Claude calls the connector and confirms. No block to copy.</p></div>
+        <div class="phone claude"><div class="scr">
+          <div class="bar"><span>Food log</span><span>Claude</span></div>
+          <div class="bubble-me"><div class="photo"></div><span>lunch</span></div>
+          <div class="reply">
+            <div class="tool"><i></i>MoveMent · log_food · 2 items</div>
+            <span><b>Sent to MoveMent</b> (lunch):<br>• Side salad · 180 kcal · 3p 9c 15f<br>• Chicken and rice · 560 kcal · 48p 58c 12f</span>
+            <span style="color:#bfbcb2">Biggest uncertainty: dressing on the salad.</span>
+          </div>
+        </div></div>
+      </div>
+      <div class="step">
+        <div class="cap"><b><span>3</span>Open MoveMent: it's waiting</b><p>Whenever you next open the app, the meals show up in a “From Claude” inbox (look option A shown).</p></div>
+        <div class="phone mm"><div class="scr">
+          <div style="display:flex;justify-content:space-between;align-items:center"><span class="h1">Today</span><span class="small muted num">Tue, Dec 15</span></div>
+          <div class="card acc">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;gap:6px;align-items:center;font-weight:800;font-size:13px"><svg class="i" style="color:var(--accent)"><use href="#inbox"/></svg>From Claude</span><span class="small muted">2 foods · 12:41 pm</span></div>
+            <div class="row"><span>Side salad</span><span class="k">180</span></div>
+            <div class="row"><span>Chicken and rice</span><span class="k">560</span></div>
+            <div style="display:flex;gap:6px"><span class="btn p full">Review &amp; add</span><span class="btn">Dismiss</span></div>
+          </div>
+          <div class="card"><span class="small muted">Calories left</span><span class="num" style="font:700 30px var(--font-num);color:var(--accent)">1,660</span></div>
+        </div><div class="tabbar"><div class="on">Today</div><div class="badge">Food</div><div>Train</div><div>Progress</div></div></div>
+      </div>
+      <div class="step">
+        <div class="cap"><b><span>4</span>Check and add</b><p>The same review screen you use today, already filled in. Each food is its own entry and lands in Recent for quick re-adding.</p></div>
+        <div class="phone mm"><div class="scr">
+          <span class="h1" style="font-size:16px">Check estimates</span>
+          <div class="ai"><svg class="i"><use href="#spark"/></svg>From Claude at 12:41 pm. Check portions and oil.</div>
+          <div class="card"><div style="display:flex;justify-content:space-between"><span class="label">Food 1 of 2</span><span class="small">Lunch ▾</span></div><b style="font-size:13px">Side salad</b><span class="small muted num">180 kcal · 3p 9c 15f</span></div>
+          <div class="card"><div style="display:flex;justify-content:space-between"><span class="label">Food 2 of 2</span><span class="small">Lunch ▾</span></div><b style="font-size:13px">Chicken and rice</b><span class="small muted num">560 kcal · 48p 58c 12f</span></div>
+          <span class="btn p full">Add 2 foods · 740 kcal</span>
+          <span class="toast"><i></i>Added 2 foods to lunch</span>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <h2><span>2</span>How the pieces connect</h2>
+    <div class="arch">
+      <div class="flow">
+        <div class="node"><span class="label">On Anthropic's computers</span><b>Claude</b><span class="small">Reads your photo, estimates each food (your skill), then calls the connector's <span class="num">log_food</span> tool.</span></div>
+        <div class="arrow"><svg viewBox="0 0 40 16" stroke="currentColor" fill="none" stroke-width="1.5"><use href="#arrow"/></svg>drop off</div>
+        <div class="node mid"><span class="label" style="color:var(--accent)">Cloudflare · free</span><b>Mailbox</b><span class="small">A tiny program with a small storage space. Holds meal notes until MoveMent collects them. Locked with your secret key. Notes expire after 14 days if never collected.</span></div>
+        <div class="arrow"><svg viewBox="0 0 40 16" stroke="currentColor" fill="none" stroke-width="1.5"><use href="#arrow"/></svg>pick up + delete</div>
+        <div class="node end"><span class="label">Your iPhone</span><b>MoveMent</b><span class="small">Checks the mailbox when you open it, shows the inbox, and after you add or dismiss, tells the mailbox to delete them.</span></div>
+      </div>
+      <div class="dataline">
+        <div class="box"><b>What passes through the mailbox</b>Food name, serving, grams, calories, protein, carbs, fat, which meal, and the time it was sent. Example: <code>Chicken and rice · 1 plate · 430 g · 560 kcal · 48p 58c 12f · lunch</code></div>
+        <div class="box"><b>What never leaves your phone</b>Your food log, targets, workouts, runs, weight, photos, profile and Strava keys. The photo you send Claude goes to Claude, as today, not to the mailbox.</div>
+        <div class="box"><b>Why a mailbox at all</b>MoveMent stores everything on your phone and has no server, and Claude can only call addresses on the internet. The mailbox is the meeting point.</div>
+        <div class="box"><b>If something's down</b>If the connector fails, Claude says so and gives you the MOVEMENT block to paste, the way it works today. Nothing is lost.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <h2><span>3</span>Pick a look for the inbox</h2>
+    <p class="lead">Where meals from Claude wait for you in MoveMent.</p>
+    <div class="opts">
+      <article class="opt">
+        <header><b><span>A</span>Card at the top of Today<span class="rec">Recommended</span></b><p>An orange-outlined card above your calories with the foods and two buttons. A badge on the Food tab shows the count.</p></header>
+        <div class="phone sm mm"><div class="scr">
+          <span class="h1">Today</span>
+          <div class="card acc"><div style="display:flex;justify-content:space-between"><b style="font-size:13px">From Claude</b><span class="small muted">2 foods</span></div><div class="row"><span>Side salad</span><span class="k">180</span></div><div class="row"><span>Chicken and rice</span><span class="k">560</span></div><div style="display:flex;gap:6px"><span class="btn p full">Review &amp; add</span><span class="btn">Dismiss</span></div></div>
+          <div class="card"><span class="small muted">Calories left</span><span class="num" style="font:700 26px var(--font-num);color:var(--accent)">1,660</span></div>
+        </div><div class="tabbar"><div class="on">Today</div><div class="badge">Food</div><div>Train</div><div>Progress</div></div></div>
+        <p class="t">The first thing you see on opening the app. Adds one card while something's waiting, then disappears.</p>
+      </article>
+      <article class="opt">
+        <header><b><span>B</span>Strip on the Food page</b><p>A slim strip above the week strip on Food: “2 foods from Claude · Review”. Nothing on Today.</p></header>
+        <div class="phone sm mm"><div class="scr">
+          <div style="text-align:center" class="h1">Today</div>
+          <div class="card acc" style="grid-template-columns:1fr auto;align-items:center;padding:8px 10px"><span style="font-size:12.5px"><b>2 foods from Claude</b> · 740 kcal</span><span class="btn p" style="height:26px">Review</span></div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font:600 10px var(--font-num);color:var(--muted)"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span style="color:var(--accent)">S</span></div>
+          <div class="card"><b style="font-size:13px">Breakfast</b><div class="row"><span>Greek yogurt</span><span class="k">146</span></div></div>
+          <div class="card"><b style="font-size:13px">Lunch</b><span class="small muted">Nothing logged</span></div>
+        </div><div class="tabbar"><div>Today</div><div class="on badge">Food</div><div>Train</div><div>Progress</div></div></div>
+        <p class="t">Lives where you log food. Easy to miss if you open the app on Today.</p>
+      </article>
+      <article class="opt">
+        <header><b><span>C</span>Opens the review straight away</b><p>When the app opens and something's waiting, the review sheet pops up by itself. Close it to deal with it later.</p></header>
+        <div class="phone sm mm"><div class="scr" style="background:rgba(0,0,0,.6)">
+          <div class="card" style="margin-top:60px;background:var(--bg);border-color:var(--line-strong)">
+            <b style="font-size:14px">2 foods from Claude</b>
+            <div class="row"><span>Side salad</span><span class="k">180</span></div><div class="row"><span>Chicken and rice</span><span class="k">560</span></div>
+            <span class="btn p full">Add 2 foods · 740 kcal</span><span class="btn full" style="border-color:transparent;color:var(--muted)">Later</span>
+          </div>
+        </div></div>
+        <p class="t">Fewest taps. Can feel pushy if you opened the app to start a workout.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <h2><span>4</span>Decisions for you</h2>
+    <div class="dec">
+      <div class="q"><b>Review first, or straight into the log?</b><span class="muted small">Review lets you fix portion guesses before they count. Straight in is faster, with an Undo.</span><div class="choices"><span class="def">Review first (default)</span><span>Straight in + Undo</span></div></div>
+      <div class="q"><b>Which day does a meal count for?</b><span class="muted small">If you send lunch at noon but open MoveMent at 9 pm, it still belongs to today. If you open it the next morning, it should go to yesterday.</span><div class="choices"><span class="def">The day you sent it (default)</span><span>The day you add it</span></div></div>
+      <div class="q"><b>Should Claude still show the MOVEMENT block?</b><span class="muted small">Only needed if the connector fails. Hiding it keeps Claude's reply short.</span><div class="choices"><span class="def">Only if the connector fails (default)</span><span>Always</span></div></div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <h2><span>5</span>Getting there: one-time setup, about 15 minutes</h2>
+    <ol class="steps">
+      <li><div><b>I build it</b><span class="muted">The mailbox program, the inbox in MoveMent, a connector settings card, and the skill update. You test it in the preview first.</span></div><span class="who me">Claude</span></li>
+      <li><div><b>Create a free Cloudflare account</b><span class="muted">cloudflare.com → Sign up. Email and password; no card needed for the free plan.</span></div><span class="who">You</span></li>
+      <li><div><b>Put the mailbox online</b><span class="muted">Either you make a Cloudflare API token and I deploy it from here, or you paste one file into Cloudflare's website editor. I'll walk you through whichever you pick.</span></div><span class="who">You + Claude</span></li>
+      <li><div><b>Add the connector to Claude</b><span class="muted">claude.ai → Settings → Connectors → Add custom connector. Paste the link I give you (it contains your secret key). It then works in the Claude iPhone app too.</span></div><span class="who">You</span></li>
+      <li><div><b>Connect MoveMent</b><span class="muted">MoveMent → Settings → Claude connector. Paste the same mailbox link. Tap <b>Test</b>: it confirms the mailbox answers.</span></div><span class="who">You</span></li>
+      <li><div><b>Upload the updated food skill</b><span class="muted">So Claude knows to use the connector. Same zip-upload as before.</span></div><span class="who">You</span></li>
+      <li><div><b>First real test</b><span class="muted">Send Claude a photo, tap Always allow, open MoveMent, add it.</span></div><span class="who">You</span></li>
+    </ol>
+    <div class="facts">
+      <div class="fact"><b>$0</b><span>Cloudflare free tier: 100,000 requests a day. You'd use ~20.</span></div>
+      <div class="fact"><b>~15 min</b><span>Your setup time, once. Nothing to maintain after.</span></div>
+      <div class="fact"><b>Pro</b><span>Your Claude plan. Custom connectors should be available; you'll confirm by seeing “Add custom connector”.</span></div>
+    </div>
+  </section>
+</main>
