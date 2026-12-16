@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       // The Strava approval page must load as itself, not as the app shell.
       workbox: { navigateFallbackDenylist: [/strava\.html/] },
-      includeAssets: ["icon.svg", "apple-touch-icon.png"],
+      includeAssets: ["icon-pulse.svg", "apple-touch-icon-pulse.png"],
       manifest: {
         name: "MoveMent",
         short_name: "MoveMent",
@@ -22,9 +22,9 @@ export default defineConfig({
         start_url: "/MoveMent/",
         scope: "/MoveMent/",
         icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+          { src: "icon-pulse-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icon-pulse-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icon-pulse-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
         ]
       }
     })
